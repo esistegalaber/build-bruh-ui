@@ -9,7 +9,11 @@ export const theBuildSetSummaries = createSelector(
 )
 export const theBuildSet = createSelector(
   buildSetState,
-  (state: BuildSetsState): IBuildSet => state.buildSet
+  (state: BuildSetsState): IBuildSet | null => state.buildSet
+)
+export const theBuildSetLoadFailed = createSelector(
+  buildSetState,
+  (state: BuildSetsState): boolean => state.loadFailed
 )
 export const theSelectedBuildSetName = createSelector(
   buildSetState,

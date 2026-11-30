@@ -2,8 +2,8 @@ import {afterNextRender, ChangeDetectionStrategy, Component, ElementRef, inject,
 import {select, Store} from "@ngrx/store";
 import {AsyncPipe} from "@angular/common";
 import {RouterLink} from "@angular/router";
-import {Buildz, IBuildSet, theLabelDefinitions} from "../core";
-import {theBuildSet, theBuildSetSummaries, theSelectedBuildSetName, theSelectedSummary} from "./state/build-sets.selectors";
+import {Buildz, theLabelDefinitions} from "../core";
+import {theBuildSet, theBuildSetLoadFailed, theBuildSetSummaries, theSelectedBuildSetName, theSelectedSummary} from "./state/build-sets.selectors";
 import {deleteBuildSetTemplate, loadBuildSetOf} from "./state/build-sets.actions";
 import {BuildSetList} from "../ui/build-sets/build-set.list";
 import {BuildSetCard} from "../ui/build-sets/build-set.card";
@@ -26,7 +26,7 @@ import {EmptyState} from '../ui/empty-state'
                            (buildSetSelected)="select($event)"></bb-build-set-list>
         <div class="min-w-0 grow-[999] basis-[480px]">
           @if (selected) {
-            <bb-build-set-card [buildSet]="(theBuildSet$ | async)!" [summary]="(selectedSummary$ | async)"
+            <bb-build-set-card [name]="selected" [buildSet]="theBuildSet$ | async" [loadFailed]="(loadFailed$ | async) ?? false" [summary]="(selectedSummary$ | async)"
                                [labelDefinitions]="(labelDefinitions$ | async) ?? []"
                                (deleteBuildSet)="askToDelete($event)"></bb-build-set-card>
           } @else {
@@ -40,10 +40,10 @@ import {EmptyState} from '../ui/empty-state'
 
     <div class="modal" [class.modal-open]="toDelete() !== null" role="dialog" aria-modal="true"
          aria-labelledby="delete-dialog-title" (keydown.escape)="cancelDelete()" data-testid="delete-confirmation-dialog">
-      @if (toDelete(); as buildSet) {
+      @if (toDelete(); as name) {
         <div class="modal-box">
-          <h3 id="delete-dialog-title" class="text-lg font-bold">Delete {{ buildSet.name }}?</h3>
-          <p class="py-4">The build set <strong>{{ buildSet.name }}</strong> is deleted for good. Its builds and deployments stay.</p>
+          <h3 id="delete-dialog-title" class="text-lg font-bold">Delete {{ name }}?</h3>
+          <p class="py-4">The build set <strong>{{ name }}</strong> is deleted for good. Its builds and deployments stay.</p>
           <div class="modal-action">
             <button #cancelButton type="button" class="btn btn-ghost" (click)="cancelDelete()" data-testid="delete-cancel">Cancel</button>
             <button type="button" class="btn btn-error" (click)="confirmDelete()" data-testid="delete-confirm">Delete</button>
@@ -62,20 +62,21 @@ export class BuildSetsPage {
 
   summaries$ = this.store.pipe(select(theBuildSetSummaries))
   theBuildSet$ = this.store.pipe(select(theBuildSet))
+  loadFailed$ = this.store.pipe(select(theBuildSetLoadFailed))
   selectedName$ = this.store.pipe(select(theSelectedBuildSetName))
   selectedSummary$ = this.store.pipe(select(theSelectedSummary))
   labelDefinitions$ = this.store.pipe(select(theLabelDefinitions))
 
-  /** The build set waiting for the delete confirmation, or null when the dialog is closed. */
-  readonly toDelete = signal<IBuildSet | null>(null)
+  /** The name of the build set waiting for the delete confirmation, or null when the dialog is closed. */
+  readonly toDelete = signal<string | null>(null)
   private readonly cancelButton = viewChild<ElementRef<HTMLButtonElement>>('cancelButton')
 
   select(templateName: string): void {
     this.store.dispatch(loadBuildSetOf({templateName}))
   }
 
-  askToDelete(buildSet: IBuildSet): void {
-    this.toDelete.set(buildSet)
+  askToDelete(name: string): void {
+    this.toDelete.set(name)
     // move the focus into the dialog, onto the safe choice
     afterNextRender(() => this.cancelButton()?.nativeElement.focus(), {injector: this.injector})
   }
@@ -85,9 +86,9 @@ export class BuildSetsPage {
   }
 
   confirmDelete(): void {
-    const buildSet = this.toDelete()
-    if (buildSet) {
-      this.store.dispatch(deleteBuildSetTemplate({name: buildSet.name}))
+    const name = this.toDelete()
+    if (name) {
+      this.store.dispatch(deleteBuildSetTemplate({name}))
     }
     this.toDelete.set(null)
   }

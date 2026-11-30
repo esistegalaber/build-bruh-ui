@@ -8,10 +8,13 @@ describe('BuildSetCard', () => {
   let fixture: ComponentFixture<BuildSetCard>
   const byTestId = (id: string) => fixture.nativeElement.querySelector(`[data-testid="${id}"]`) as HTMLElement
 
-  async function render(buildSet: IBuildSet, summary = {name: buildSet.name, projects: 2, pinned: 1}) {
+  async function render(buildSet: IBuildSet | null, summary = {name: buildSet?.name ?? 'main', projects: 2, pinned: 1},
+                        loadFailed = false, name = buildSet?.name ?? 'main') {
     TestBed.configureTestingModule({providers: [provideRouter([])]})
     fixture = TestBed.createComponent(BuildSetCard)
+    fixture.componentRef.setInput('name', name)
     fixture.componentRef.setInput('buildSet', buildSet)
+    fixture.componentRef.setInput('loadFailed', loadFailed)
     fixture.componentRef.setInput('summary', summary)
     await fixture.whenStable()
   }
@@ -40,9 +43,33 @@ describe('BuildSetCard', () => {
   it('asks to delete the build set', async () => {
     const buildSet = {name: 'main', builds: {}}
     await render(buildSet)
-    const asked: IBuildSet[] = []
-    fixture.componentInstance.deleteBuildSet.subscribe((b) => asked.push(b))
+    const asked: string[] = []
+    fixture.componentInstance.deleteBuildSet.subscribe((n) => asked.push(n))
     byTestId('build-set-delete').click()
-    expect(asked).toEqual([buildSet])
+    expect(asked).toEqual(['main'])
+  })
+
+  it('shows a loading status instead of builds, with the name and actions of the selected set', async () => {
+    await render(null, {name: 'main', projects: 2, pinned: 1}, false, 'main')
+    expect(byTestId('build-set-card').querySelector('[role="status"]')?.textContent?.trim()).toBe('Loading builds…')
+    expect(byTestId('build-set-card').querySelector('h2')?.textContent?.trim()).toBe('Builds of main')
+    expect(byTestId('build-set-edit').getAttribute('href')).toBe('/edit-build-set/main')
+    expect(byTestId('build-set-empty')).toBeNull()
+  })
+
+  it('asks to delete the selected set while its builds load', async () => {
+    await render(null)
+    const asked: string[] = []
+    fixture.componentInstance.deleteBuildSet.subscribe((n) => asked.push(n))
+    byTestId('build-set-delete').click()
+    expect(asked).toEqual(['main'])
+  })
+
+  it('says the builds could not be loaded after a failure', async () => {
+    await render(null, undefined, true)
+    const card = byTestId('build-set-card')
+    expect(card.textContent?.replace(/\s+/g, ' ')).toContain("The builds of main couldn't be loaded. Select the set again to retry.")
+    expect(card.querySelector('[role="status"]')).toBeNull()
+    expect(byTestId('build-set-empty')).toBeNull()
   })
 })

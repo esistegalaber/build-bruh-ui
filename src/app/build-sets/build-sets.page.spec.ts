@@ -3,26 +3,30 @@ import {provideRouter} from '@angular/router'
 import {MockStore, provideMockStore} from '@ngrx/store/testing'
 import {BuildSetsPage} from './build-sets.page'
 import * as BuildSetActions from './state/build-sets.actions'
-import {theBuildSet, theBuildSetSummaries, theSelectedBuildSetName, theSelectedSummary} from './state/build-sets.selectors'
+import {FEATURE_BUILD_SETS} from './state/build-sets.model'
 import {build} from '../../testing/data'
-import {theLabelDefinitions} from '../core'
+import {IBuildSet, theLabelDefinitions} from '../core'
 
 describe('BuildSetsPage', () => {
   const summaries = [{name: 'main', projects: 2, pinned: 1}, {name: 'feature-test-stage-1', projects: 0, pinned: 0}]
+  const templates = [
+    {id: 1, name: 'main', buildTemplates: [
+      {project: 'backend', branch: 'main', buildNumber: 9, labels: {}},
+      {project: 'frontend', branch: 'main', buildNumber: null, labels: {}}
+    ]},
+    {id: 2, name: 'feature-test-stage-1', buildTemplates: []}
+  ]
+  const loadedMain = () => ({name: 'main', builds: {backend: build(9, 'backend', 'main', 9)}})
 
-  async function render(selected: string | null) {
+  /** The build sets slice as the page finds it: the selected set, what has loaded of it, and whether loading failed. */
+  async function render(selected: string | null, buildSet: IBuildSet | null = selected ? loadedMain() : null, loadFailed = false) {
     TestBed.configureTestingModule({
       imports: [BuildSetsPage],
       providers: [
         provideRouter([]),
         provideMockStore({
-          selectors: [
-            {selector: theBuildSetSummaries, value: summaries},
-            {selector: theLabelDefinitions, value: []},
-            {selector: theSelectedBuildSetName, value: selected},
-            {selector: theSelectedSummary, value: summaries.find((s) => s.name === selected) ?? null},
-            {selector: theBuildSet, value: selected ? {name: selected, builds: {backend: build(9, 'backend', 'main', 9)}} : {name: '', builds: {}}}
-          ]
+          initialState: {[FEATURE_BUILD_SETS]: {templates, selected, buildSet, loadFailed}},
+          selectors: [{selector: theLabelDefinitions, value: []}]
         })
       ]
     })
@@ -30,7 +34,9 @@ describe('BuildSetsPage', () => {
     const fixture = TestBed.createComponent(BuildSetsPage)
     await fixture.whenStable()
     const byTestId = (id: string) => fixture.nativeElement.querySelector(`[data-testid="${id}"]`) as HTMLElement
-    return {fixture, dispatched, byTestId}
+    const card = () => byTestId('build-set-card')
+    const loadingStatus = () => card().querySelector('[role="status"]') as HTMLElement | null
+    return {fixture, dispatched, byTestId, card, loadingStatus}
   }
 
   it('asks to choose a build set while none is selected', async () => {
@@ -46,10 +52,47 @@ describe('BuildSetsPage', () => {
     expect(dispatched).toHaveBeenCalledWith(BuildSetActions.loadBuildSetOf({templateName: 'main'}))
   })
 
-  it('shows the selected build set', async () => {
-    const {byTestId} = await render('main')
-    expect(byTestId('build-set-card').textContent).toContain('Builds of main')
+  // TC2
+  it('shows the selected build set and its actions at once, while its builds load', async () => {
+    const {byTestId, card, loadingStatus} = await render('main', null)
+    expect(card().querySelector('h2')?.textContent?.trim()).toBe('Builds of main')
+    expect(byTestId('build-set-edit').getAttribute('href')).toBe('/edit-build-set/main')
+    expect(byTestId('build-set-clone').getAttribute('href')).toBe('/edit-build-set/clone/main')
+    expect(loadingStatus()?.textContent?.trim()).toBe('Loading builds…')
+    expect(byTestId('build-row')).toBeNull()
+    expect(byTestId('build-set-empty')).toBeNull()
+  })
+
+  // TC3
+  it('deletes the selected build set, named in the confirmation, while its builds load', async () => {
+    const {fixture, byTestId, dispatched} = await render('main', null)
+    byTestId('build-set-delete').click()
+    await fixture.whenStable()
+    expect(byTestId('delete-confirmation-dialog').textContent).toContain('Delete main?')
+    byTestId('delete-confirm').click()
+    await fixture.whenStable()
+    expect(dispatched).toHaveBeenCalledWith(BuildSetActions.deleteBuildSetTemplate({name: 'main'}))
+  })
+
+  // TC6
+  it('shows the loaded build set: heading, actions and builds', async () => {
+    const {byTestId, card, loadingStatus} = await render('main')
+    expect(card().querySelector('h2')?.textContent?.trim()).toBe('Builds of main')
+    expect(byTestId('build-set-edit').getAttribute('href')).toBe('/edit-build-set/main')
+    expect(byTestId('build-set-clone').getAttribute('href')).toBe('/edit-build-set/clone/main')
     expect(byTestId('build-9')).toBeTruthy()
+    expect(loadingStatus()).toBeNull()
+  })
+
+  // TC10
+  it('says the builds could not be loaded, and keeps the heading and actions of the selected set', async () => {
+    const {byTestId, card, loadingStatus} = await render('main', null, true)
+    expect(card().textContent?.replace(/\s+/g, ' ')).toContain("The builds of main couldn't be loaded. Select the set again to retry.")
+    expect(loadingStatus()).toBeNull()
+    expect(byTestId('build-row')).toBeNull()
+    expect(card().querySelector('h2')?.textContent?.trim()).toBe('Builds of main')
+    expect(byTestId('build-set-edit').getAttribute('href')).toBe('/edit-build-set/main')
+    expect(byTestId('build-set-clone').getAttribute('href')).toBe('/edit-build-set/clone/main')
   })
 
   it('deletes only after the confirmation, which starts on Cancel', async () => {
