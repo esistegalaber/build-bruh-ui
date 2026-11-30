@@ -25,7 +25,10 @@ export class BuildSetsEffects {
     map((action) => action.templateName),
     switchMap((templateName) => this.http.get<IBuildSet>(`/api/v1/build-sets/of/${encodeURIComponent(templateName)}`).pipe(
       map((buildSet: IBuildSet) => BuildSetActions.buildSetLoaded({buildSet})),
-      catchError(errorResponse => of(CoreActions.backendErrorOccurred({errorResponse})))
+      catchError(errorResponse => of(
+        BuildSetActions.buildSetLoadFailed({templateName}),
+        CoreActions.backendErrorOccurred({errorResponse})
+      ))
     ))
   ))
 
