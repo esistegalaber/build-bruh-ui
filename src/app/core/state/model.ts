@@ -3,7 +3,7 @@ import type {components} from '../api/build-bruh-api'
 // API models
 // ----------
 // The API DTOs come from the build-bruh-api contract (api/build-bruh-api.yaml), generated into
-// core/api/build-bruh-api.ts by `npm run api:types`. Never define them by hand here.
+// core/api/build-bruh-api.ts by `npm run api:update`. Never define them by hand here.
 //
 // The contract marks hardly any property as required, so the generated types are mostly optional. Until that is
 // decided in the contract (see build-bruh-ui#65), the UI keeps its earlier assumptions, stated below:
