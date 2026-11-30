@@ -8,7 +8,8 @@ export const INITIAL_BUILD_SETS_STATE: BuildSetsState = {
   buildSet: {
     name: '',
     builds: {}
-  }
+  },
+  loadFailed: false
 }
 
 export const buildSetReducer = createReducer(

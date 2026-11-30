@@ -34,9 +34,19 @@ describe('BuildSetsEffects', () => {
     expect(emitted).toEqual([BuildSetActions.buildSetTemplateDeleted({name: 'main'})])
   })
 
+  // TC7
+  it('reports a failure when loading a build set, and which build set it was', () => {
+    const {effects, actions$, http} = setUp()
+    const emitted = collect(effects.buildsOf$)
+    actions$.next(BuildSetActions.loadBuildSetOf({templateName: 'x'}))
+    http.expectOne('/api/v1/build-sets/of/x').flush(API_ERROR, {status: 404, statusText: 'Not Found'})
+    expect(emitted).toHaveLength(2)
+    expect(emitted).toContainEqual(BuildSetActions.buildSetLoadFailed({templateName: 'x'}))
+    expect(emitted.map((a) => a.type)).toContain(backendErrorOccurred.type)
+  })
+
   it.each([
     ['loading the build sets', 'loadTemplates$', BuildSetActions.loadBuildSetTemplates(), '/api/v1/build-sets'],
-    ['loading a build set', 'buildsOf$', BuildSetActions.loadBuildSetOf({templateName: 'x'}), '/api/v1/build-sets/of/x'],
     ['deleting a build set', 'delete$', BuildSetActions.deleteBuildSetTemplate({name: 'x'}), '/api/v1/build-sets/x']
   ] as const)('reports a failure when %s', (_, effect, trigger, url) => {
     const {effects, actions$, http} = setUp()

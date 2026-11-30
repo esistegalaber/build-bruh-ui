@@ -7,8 +7,10 @@ export interface BuildSetsState {
   templates: IBuildSetTemplate[]
   /** The name of the selected build set, or null. */
   selected: string | null
-  /** The builds the selected build set resolves to. */
-  buildSet: IBuildSet
+  /** The builds the selected build set resolves to, or null while they load or when loading failed. */
+  buildSet: IBuildSet | null
+  /** True when loading the selected build set failed. */
+  loadFailed: boolean
 }
 
 /** What the list shows about a build set. */
