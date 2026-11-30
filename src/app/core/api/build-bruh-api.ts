@@ -804,7 +804,7 @@ export interface components {
             projectId?: number;
         };
         /** @description Overall counts. */
-        IBuildBroStats: {
+        IBuildBruhStats: {
             /**
              * Format: int64
              * @description Number of projects
@@ -1605,7 +1605,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["IBuildBroStats"];
+                    "application/json": components["schemas"]["IBuildBruhStats"];
                 };
             };
         };

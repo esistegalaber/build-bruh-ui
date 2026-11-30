@@ -3,7 +3,7 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "build-bro-ui": {
+    "build-bruh-ui": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -19,7 +19,7 @@
           "builder": "@angular/build:application",
           "options": {
             "outputPath": {
-              "base": "dist/build-bro-ui"
+              "base": "dist/build-bruh-ui"
             },
             "index": "src/index.html",
             "polyfills": [
@@ -79,10 +79,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "build-bro-ui:build:production"
+              "buildTarget": "build-bruh-ui:build:production"
             },
             "development": {
-              "buildTarget": "build-bro-ui:build:development"
+              "buildTarget": "build-bruh-ui:build:development"
             }
           },
           "defaultConfiguration": "development"
@@ -110,7 +110,7 @@
         "extract-i18n": {
           "builder": "@angular/build:extract-i18n",
           "options": {
-            "buildTarget": "build-bro-ui:build"
+            "buildTarget": "build-bruh-ui:build"
           }
         }
       }

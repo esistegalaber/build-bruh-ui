@@ -1,7 +1,7 @@
-// Keeps the UI's copy of the API contract and the types generated from it in step with build-bro-api.
+// Keeps the UI's copy of the API contract and the types generated from it in step with build-bruh-api.
 //
-//   node scripts/api-contract.mjs update   fetch the contract from build-bro-api, regenerate the types
-//   node scripts/api-contract.mjs check    fail if the copy differs from build-bro-api's or the types are stale
+//   node scripts/api-contract.mjs update   fetch the contract from build-bruh-api, regenerate the types
+//   node scripts/api-contract.mjs check    fail if the copy differs from build-bruh-api's or the types are stale
 //
 // The contract is fetched from GitHub (both repos are public), from the branch or tag in API_CONTRACT_REF
 // (default: main). Use e.g. API_CONTRACT_REF=feature/x while the API change is not merged yet.
@@ -10,10 +10,10 @@ import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 
-const CONTRACT = 'api/build-bro-api.yaml'
-const TYPES = 'src/app/core/api/build-bro-api.ts'
+const CONTRACT = 'api/build-bruh-api.yaml'
+const TYPES = 'src/app/core/api/build-bruh-api.ts'
 const REF = process.env.API_CONTRACT_REF || 'main'
-const SOURCE = `https://raw.githubusercontent.com/esistegalaber/build-bro-api/${REF}/src/main/resources/openapi/build-bro-api.yaml`
+const SOURCE = `https://raw.githubusercontent.com/esistegalaber/build-bruh-api/${REF}/src/main/resources/openapi/build-bruh-api.yaml`
 
 async function upstreamContract() {
   const response = await fetch(SOURCE)
@@ -43,13 +43,13 @@ function generateTypes(contractFile) {
 async function update() {
   writeFileSync(CONTRACT, await upstreamContract())
   writeFileSync(TYPES, generateTypes(CONTRACT))
-  console.log(`Updated ${CONTRACT} from build-bro-api@${REF} and regenerated ${TYPES}.`)
+  console.log(`Updated ${CONTRACT} from build-bruh-api@${REF} and regenerated ${TYPES}.`)
 }
 
 async function check() {
   const problems = []
   if (readFileSync(CONTRACT, 'utf8') !== await upstreamContract()) {
-    problems.push(`${CONTRACT} differs from build-bro-api@${REF}`)
+    problems.push(`${CONTRACT} differs from build-bruh-api@${REF}`)
   }
   if (readFileSync(TYPES, 'utf8') !== generateTypes(CONTRACT)) {
     problems.push(`${TYPES} is not generated from ${CONTRACT}`)
@@ -58,7 +58,7 @@ async function check() {
     console.error(`API contract out of date:\n  - ${problems.join('\n  - ')}\nRun \`npm run api:update\` and fix what no longer compiles.`)
     process.exit(1)
   }
-  console.log(`${CONTRACT} matches build-bro-api@${REF}, ${TYPES} is up to date.`)
+  console.log(`${CONTRACT} matches build-bruh-api@${REF}, ${TYPES} is up to date.`)
 }
 
 const command = process.argv[2]

@@ -14,7 +14,7 @@ RUN npm run build
 # Runtime stage: nginx as user 101 on port 8080, pid and temp files in /tmp. Pinned by digest; Dependabot updates it
 # (the Alpine packages come from apk upgrade at build time).
 FROM nginxinc/nginx-unprivileged:1.31-alpine-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7
-LABEL org.opencontainers.image.source="https://github.com/esistegalaber/build-bro-ui" \
+LABEL org.opencontainers.image.source="https://github.com/esistegalaber/build-bruh-ui" \
       org.opencontainers.image.description="Build Bruh UI: the Angular app, served by nginx, with /api passed on to the API" \
       org.opencontainers.image.licenses="Apache-2.0"
 # alpine-slim: the same entrypoint (templates, local resolvers) with a third of the packages (no curl, libxml2, ...).
@@ -26,7 +26,7 @@ RUN apk upgrade --no-cache \
 COPY docker/nginx.conf /etc/nginx/nginx.conf
 COPY docker/snippets/ /etc/nginx/snippets/
 COPY docker/conf.d/default.conf.template /etc/nginx/templates/conf.d/default.conf.template
-COPY --from=build /build/dist/build-bro-ui/browser/ /usr/share/nginx/build-bro-ui/
+COPY --from=build /build/dist/build-bruh-ui/browser/ /usr/share/nginx/build-bruh-ui/
 # BUILDZ_API: the API's host name (port 8080). The entrypoint reads the resolver from /etc/resolv.conf and
 # renders the server config into /tmp/conf.d, so a read-only root filesystem with a tmpfs on /tmp works.
 ENV BUILDZ_API=api \
