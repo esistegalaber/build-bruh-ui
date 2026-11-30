@@ -13,7 +13,7 @@ import * as LabelAdminActions from './state/labels-admin.actions'
 type Editing = { kind: 'new' } | { kind: 'key', key: string } | null
 
 /**
- * Manages the label definitions (build-bro-api#7): describe label keys, preview and save changes, see which stored
+ * Manages the label definitions (build-bruh-api#7): describe label keys, preview and save changes, see which stored
  * labels don't fit, and switch label validation between OFF and STRICT.
  */
 @Component({

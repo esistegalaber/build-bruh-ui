@@ -3,7 +3,7 @@ import {ILabelDefinition, LabelTarget} from '../state/model'
 const INTEGER = /^[+-]?\d+$/
 
 /**
- * Whether `value` fits `definition`, the way the API checks it (build-bro-api `LabelValues`): ignoring case, and for
+ * Whether `value` fits `definition`, the way the API checks it (build-bruh-api `LabelValues`): ignoring case, and for
  * `BOOLEAN`, `INTEGER` and `URL` ignoring surrounding whitespace. A regex must match the whole value (JavaScript
  * regex syntax, which covers the usual patterns; the API uses Java's).
  */

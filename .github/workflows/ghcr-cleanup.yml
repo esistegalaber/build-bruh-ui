@@ -1,4 +1,4 @@
-# Deletes images from ghcr.io/esistegalaber/build-bro-ui that are no longer needed (#86):
+# Deletes images from ghcr.io/esistegalaber/build-bruh-ui that are no longer needed (#86):
 # - when a PR is closed (merged or not): its pr-<N> image
 # - weekly and by hand: untagged images (replaced PR images, leftovers) and all but the 20 newest sha-<7>
 #   images of main. Release tags (X.Y.Z, X.Y, latest) and main are never deleted.
@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: dataaxiom/ghcr-cleanup-action@ac45a8c04b1eb4b27974ca79a0a74f344c93664b # v1.3.0
         with:
-          package: build-bro-ui
+          package: build-bruh-ui
           delete-tags: pr-${{ github.event.pull_request.number }}
 
   prune:
@@ -40,7 +40,7 @@ jobs:
     steps:
       - uses: dataaxiom/ghcr-cleanup-action@ac45a8c04b1eb4b27974ca79a0a74f344c93664b # v1.3.0
         with:
-          package: build-bro-ui
+          package: build-bruh-ui
           # keep-n-tagged applies to the delete-tags subset: the 20 newest main commit images stay.
           # A sha tag on the current main image is only unlinked if older, never the image itself.
           delete-tags: sha-*

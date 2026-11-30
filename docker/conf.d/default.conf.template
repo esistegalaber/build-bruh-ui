@@ -4,7 +4,7 @@ server {
     listen       8080;
     listen  [::]:8080;
 
-    root /usr/share/nginx/build-bro-ui;
+    root /usr/share/nginx/build-bruh-ui;
 
     # The resolvers from the container's /etc/resolv.conf (NGINX_ENTRYPOINT_LOCAL_RESOLVERS): Docker's
     # 127.0.0.11, or the cluster DNS in Kubernetes. nginx ignores search domains, so in Kubernetes

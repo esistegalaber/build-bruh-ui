@@ -1,12 +1,12 @@
-import type {components} from '../api/build-bro-api'
+import type {components} from '../api/build-bruh-api'
 
 // API models
 // ----------
-// The API DTOs come from the build-bro-api contract (api/build-bro-api.yaml), generated into
-// core/api/build-bro-api.ts by `npm run api:types`. Never define them by hand here.
+// The API DTOs come from the build-bruh-api contract (api/build-bruh-api.yaml), generated into
+// core/api/build-bruh-api.ts by `npm run api:update`. Never define them by hand here.
 //
 // The contract marks hardly any property as required, so the generated types are mostly optional. Until that is
-// decided in the contract (see build-bro-ui#65), the UI keeps its earlier assumptions, stated below:
+// decided in the contract (see build-bruh-ui#65), the UI keeps its earlier assumptions, stated below:
 // every property is present (`Present`), except the ones listed with `WithOptional`, and a few may be `null`
 // (`WithNull`), because the UI sends or keeps `null` there.
 
@@ -34,7 +34,7 @@ export type IBuildSearchParams = WithNull<Present<Schemas['IBuildSearch']>, 'min
 export type IBuildSearchResult = Present<Schemas['IBuildSearchResult']>
 export type IProject = Present<Schemas['IProject']>
 export type IBranch = Present<Schemas['IBranch']>
-export type IBuildStats = Present<Schemas['IBuildBroStats']>
+export type IBuildStats = Present<Schemas['IBuildBruhStats']>
 export type IBuildTemplate = WithOptional<WithNull<Present<Schemas['IBuildTemplate']>, 'branch' | 'buildNumber'>, 'id'>
 export type IBuildSetTemplate = WithOptional<
   WithNull<Omit<Present<Schemas['IBuildSetTemplate']>, 'buildTemplates'> & { buildTemplates: IBuildTemplate[] }, 'id'>,
@@ -151,7 +151,7 @@ export interface ServersState {
   servers: IServer[]
 }
 
-/** The label definitions (build-bro-api#7), for showing labels by their type and style. */
+/** The label definitions (build-bruh-api#7), for showing labels by their type and style. */
 export interface LabelsState {
   definitions: ILabelDefinition[]
 }

@@ -1,8 +1,8 @@
 # Build Bruh UI
 
-[![Build](https://github.com/esistegalaber/build-bro-ui/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/esistegalaber/build-bro-ui/actions/workflows/build.yml) [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bro-ui&metric=alert_status)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bro-ui) [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bro-ui&metric=coverage)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bro-ui) [![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bro-ui&metric=sqale_rating)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bro-ui) [![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bro-ui&metric=reliability_rating)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bro-ui) [![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bro-ui&metric=security_rating)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bro-ui) [![Bugs](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bro-ui&metric=bugs)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bro-ui) [![Vulnerabilities](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bro-ui&metric=vulnerabilities)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bro-ui) [![Code Smells](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bro-ui&metric=code_smells)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bro-ui) [![Technical Debt](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bro-ui&metric=sqale_index)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bro-ui) [![Duplicated Lines (%)](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bro-ui&metric=duplicated_lines_density)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bro-ui) [![Lines of Code](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bro-ui&metric=ncloc)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bro-ui)
+[![Build](https://github.com/esistegalaber/build-bruh-ui/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/esistegalaber/build-bruh-ui/actions/workflows/build.yml) [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bruh-ui&metric=alert_status)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bruh-ui) [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bruh-ui&metric=coverage)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bruh-ui) [![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bruh-ui&metric=sqale_rating)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bruh-ui) [![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bruh-ui&metric=reliability_rating)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bruh-ui) [![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bruh-ui&metric=security_rating)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bruh-ui) [![Bugs](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bruh-ui&metric=bugs)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bruh-ui) [![Vulnerabilities](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bruh-ui&metric=vulnerabilities)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bruh-ui) [![Code Smells](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bruh-ui&metric=code_smells)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bruh-ui) [![Technical Debt](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bruh-ui&metric=sqale_index)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bruh-ui) [![Duplicated Lines (%)](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bruh-ui&metric=duplicated_lines_density)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bruh-ui) [![Lines of Code](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bruh-ui&metric=ncloc)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bruh-ui)
 
-The web frontend for the [Build Bruh API](https://github.com/esistegalaber/build-bro-api). It lets you browse builds and deployments, put builds together into build sets, and manage projects, branches and servers.
+The web frontend for the [Build Bruh API](https://github.com/esistegalaber/build-bruh-api). It lets you browse builds and deployments, put builds together into build sets, and manage projects, branches and servers.
 
 Built with Angular 22, NgRx 22, TypeScript 6, Tailwind CSS 4 and daisyUI 5.
 
@@ -24,7 +24,7 @@ npm start     # dev server on http://localhost:4200, proxies /api to http://loca
 ## Build
 
 ```bash
-npm run build   # production build in dist/build-bro-ui/browser
+npm run build   # production build in dist/build-bruh-ui/browser
 npm run watch   # development build in watch mode
 ```
 
@@ -37,15 +37,15 @@ npm test                                  # watch mode
 npm test -- --watch=false --coverage      # once, with a coverage report in coverage/
 ```
 
-**End-to-end tests** live in [build-bro-acceptance](https://github.com/esistegalaber/build-bro-acceptance): Playwright drives this UI against the live API and database, the way a user would.
+**End-to-end tests** live in [build-bruh-acceptance](https://github.com/esistegalaber/build-bruh-acceptance): Playwright drives this UI against the live API and database, the way a user would.
 
 ## Docker
 
 Published images are on GHCR, public, no login needed:
 
 ```bash
-docker pull ghcr.io/esistegalaber/build-bro-ui:latest   # the newest release (also X.Y.Z and X.Y)
-docker pull ghcr.io/esistegalaber/build-bro-ui:main     # the newest commit on main (also sha-<7>)
+docker pull ghcr.io/esistegalaber/build-bruh-ui:latest   # the newest release (also X.Y.Z and X.Y)
+docker pull ghcr.io/esistegalaber/build-bruh-ui:main     # the newest commit on main (also sha-<7>)
 ```
 
 PRs publish `pr-<N>` (the PR number), deleted when the PR closes. Only images whose CI passed (unit tests, build,
@@ -54,8 +54,8 @@ Trivy scan, smoke test) are published. The images are amd64 only.
 To build it yourself: the image builds the app itself, so a clean checkout is enough; no `npm run build` first:
 
 ```bash
-docker build -t build-bro-ui .
-docker run -d --read-only --tmpfs /tmp -p 4200:8080 -e BUILDZ_API=<api host> build-bro-ui
+docker build -t build-bruh-ui .
+docker run -d --read-only --tmpfs /tmp -p 4200:8080 -e BUILDZ_API=<api host> build-bruh-ui
 ```
 
 - **`BUILDZ_API`** (default `api`) is the API's host name; nginx passes `/api/...` on to `http://${BUILDZ_API}:8080/api/...` and serves the app for every other route.
@@ -66,7 +66,7 @@ docker run -d --read-only --tmpfs /tmp -p 4200:8080 -e BUILDZ_API=<api host> bui
 
 ## CI
 
-- **GitHub Actions** (`.github/workflows/build.yml`) runs on pushes to `main` and on pull requests. The unit tests (with coverage) and the production build run as parallel jobs. A third job runs a SonarCloud scan as soon as the unit tests are done, including their coverage (project `esistegalaber_build-bro-ui`, configured in `sonar-project.properties`; needs the `SONAR_TOKEN` repository secret). After the unit tests and the build, the `docker` job builds the image, scans it with Trivy, smoke-tests it against a stub API and then publishes it to GHCR (see Docker). It also runs on release tags `vX.Y.Z`, without SonarCloud. `ghcr-cleanup.yml` deletes PR images when the PR closes and prunes old images weekly.
+- **GitHub Actions** (`.github/workflows/build.yml`) runs on pushes to `main` and on pull requests. The unit tests (with coverage) and the production build run as parallel jobs. A third job runs a SonarCloud scan as soon as the unit tests are done, including their coverage (project `esistegalaber_build-bruh-ui`, configured in `sonar-project.properties`; needs the `SONAR_TOKEN` repository secret). After the unit tests and the build, the `docker` job builds the image, scans it with Trivy, smoke-tests it against a stub API and then publishes it to GHCR (see Docker). It also runs on release tags `vX.Y.Z`, without SonarCloud. `ghcr-cleanup.yml` deletes PR images when the PR closes and prunes old images weekly.
 
 ## Releases
 

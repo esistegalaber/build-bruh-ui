@@ -2,7 +2,7 @@ import {ChangeDetectionStrategy, Component, computed, input} from '@angular/core
 import {ILabelDefinition, labelView, styleClass} from '../../core'
 
 /**
- * One label, shown by its definition (build-bro-api#7): styled by its value or definition (info, success, warning,
+ * One label, shown by its definition (build-bruh-api#7): styled by its value or definition (info, success, warning,
  * error), a URL as a link, a boolean as an icon, hashes and numbers in monospace, the display name instead of the key.
  *
  * - `mode="chip"` (default): a badge with name and value, e.g. on deployments and as a search filter. Labels without a
