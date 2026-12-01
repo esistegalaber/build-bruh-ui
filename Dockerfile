@@ -13,7 +13,7 @@ RUN npm run build
 
 # Runtime stage: nginx as user 101 on port 8080, pid and temp files in /tmp. Pinned by digest; Dependabot updates it
 # (the Alpine packages come from apk upgrade at build time).
-FROM nginxinc/nginx-unprivileged:1.31-alpine-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7
+FROM nginxinc/nginx-unprivileged:1.31-alpine-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7 AS runtime
 LABEL org.opencontainers.image.source="https://github.com/esistegalaber/build-bruh-ui" \
       org.opencontainers.image.description="Build Bruh UI: the Angular app, served by nginx, with /api passed on to the API" \
       org.opencontainers.image.licenses="AGPL-3.0-only"
