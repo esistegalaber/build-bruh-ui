@@ -89,14 +89,14 @@ interface FooterLink {
           }
         </div>
         <div class="flex gap-1 text-xs text-base-content/70" [class.flex-col]="!sideNav.text" [class.items-center]="!sideNav.text"
-             [class.flex-wrap]="sideNav.text" [class.items-baseline]="sideNav.text" [class.px-2]="sideNav.text" data-testid="source-footer">
+             [class.flex-wrap]="sideNav.text" [class.items-baseline]="sideNav.text" [class.px-2]="sideNav.text">
           @for (link of footerLinks; track link.href) {
             @if (sideNav.text) {
               @if (link.prefix) {
                 <span>{{ link.prefix }}</span>
               }
               <a [href]="link.href" target="_blank" rel="noopener" [attr.aria-label]="link.ariaLabel"
-                 class="font-medium text-base-content/70 hover:text-base-content underline-offset-2">{{ link.text }}</a>
+                 class="link link-hover font-medium">{{ link.text }}</a>
               @if (link.separator) {
                 <span aria-hidden="true">{{ link.separator }}</span>
               }
