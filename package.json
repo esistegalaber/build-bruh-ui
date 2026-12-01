@@ -1,6 +1,7 @@
 {
   "name": "build-bruh-ui",
   "version": "1.0.0-SNAPSHOT",
+  "license": "AGPL-3.0-only",
   "scripts": {
     "ng": "ng",
     "start": "ng serve --proxy-config proxy.conf.json",

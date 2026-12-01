@@ -73,3 +73,10 @@ docker run -d --read-only --tmpfs /tmp -p 4200:8080 -e BUILDZ_API=<api host> bui
 Create a GitHub release with a new tag `vX.Y.Z` on a commit of `main`. CI tests, builds and checks that commit and
 publishes the image as `X.Y.Z`, `X.Y` and `latest` (pre-releases such as `v1.0.0-rc1` don't get `latest`). The
 version comes from the tag only: `package.json` stays at `1.0.0-SNAPSHOT` and is never bumped.
+
+## License
+
+build-bruh-ui is licensed under the [GNU Affero General Public License v3.0 only](LICENSE) (`AGPL-3.0-only`) from `v0.6.0` on. Releases up to `v0.5.0` stay under Apache 2.0.
+
+- `api/build-bruh-api.yaml` is a copy of the API contract of [build-bruh-api](https://github.com/esistegalaber/build-bruh-api) and stays under Apache 2.0.
+- The side nav shows "AGPL-3.0" and links to the source of build-bruh-ui and build-bruh-api. Whoever runs a modified version must point those links (`footerLinks` in `src/app/ui/nav/side.nav.ts`) to their own source.
