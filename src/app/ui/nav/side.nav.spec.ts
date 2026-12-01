@@ -91,4 +91,61 @@ describe('SideNav', () => {
     fixture.componentInstance.focusClose()
     expect(document.activeElement).toBe(byTestId('drawer-close'))
   })
+
+  describe('licence and source footer', () => {
+    const LICENSE = 'https://github.com/esistegalaber/build-bruh-ui/blob/main/LICENSE'
+    const UI_SOURCE = 'https://github.com/esistegalaber/build-bruh-ui'
+    const API_SOURCE = 'https://github.com/esistegalaber/build-bruh-api'
+    const link = (href: string) => el().querySelector(`a[href="${href}"]`) as HTMLElement | null
+    /** what a sighted user reads: the text without the screen-reader label and the icon */
+    const visibleText = (a: HTMLElement | null) => {
+      const copy = a?.cloneNode(true) as HTMLElement | undefined
+      copy?.querySelectorAll('.sr-only, .material-icons').forEach((n) => n.remove())
+      return copy?.textContent?.trim()
+    }
+
+    // TC1
+    it('expanded, shows AGPL-3.0 and links to the source of the UI and the API', async () => {
+      await render(true)
+      for (const {href, text, name} of [
+        {href: LICENSE, text: 'AGPL-3.0', name: undefined},
+        {href: UI_SOURCE, text: 'UI', name: 'UI source code'},
+        {href: API_SOURCE, text: 'API', name: 'API source code'},
+      ]) {
+        const a = link(href)
+        expect(a, href).not.toBeNull()
+        expect(visibleText(a), href).toBe(text)
+        if (name) expect(a?.getAttribute('aria-label'), href).toBe(name)
+      }
+    })
+
+    // TC2
+    it('collapsed, keeps the same links as icons with a title and a screen-reader label', async () => {
+      await render(false)
+      const expected = [
+        {href: LICENSE, label: 'License: AGPL-3.0'},
+        {href: UI_SOURCE, label: 'UI source code'},
+        {href: API_SOURCE, label: 'API source code'},
+      ]
+      for (const {href, label} of expected) {
+        const a = link(href)
+        expect(a, href).not.toBeNull()
+        expect(a?.getAttribute('title'), href).toBe(label)
+        expect(a?.querySelector('.sr-only')?.textContent?.trim(), href).toBe(label)
+        expect(a?.querySelector('.material-icons'), href).not.toBeNull()
+        expect(visibleText(a), href).toBe('')
+      }
+    })
+
+    // TC3
+    it.each([true, false])('opens all three links in a new tab, noopener (expanded: %s)', async (text) => {
+      await render(text)
+      for (const href of [LICENSE, UI_SOURCE, API_SOURCE]) {
+        const a = link(href)
+        expect(a, href).not.toBeNull()
+        expect(a?.getAttribute('target'), href).toBe('_blank')
+        expect(a?.getAttribute('rel'), href).toContain('noopener')
+      }
+    })
+  })
 })
