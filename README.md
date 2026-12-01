@@ -37,7 +37,18 @@ npm test                                  # watch mode
 npm test -- --watch=false --coverage      # once, with a coverage report in coverage/
 ```
 
+Run a subset with `npx ng test --watch=false --include='src/app/builds/**/*.spec.ts'`.
+
 **End-to-end tests** live in [build-bruh-acceptance](https://github.com/esistegalaber/build-bruh-acceptance): Playwright drives this UI against the live API and database, the way a user would.
+
+## API types
+
+The API types are generated from a copy of the [API contract](https://github.com/esistegalaber/build-bruh-api) in `api/build-bruh-api.yaml`:
+
+```bash
+npm run api:update   # fetch the contract from build-bruh-api's main (or API_CONTRACT_REF=<branch>) and regenerate the types
+npm run api:check    # fail if the copy or the generated types are out of date (runs in CI)
+```
 
 ## Docker
 
