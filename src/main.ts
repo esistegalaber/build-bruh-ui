@@ -12,7 +12,7 @@ import {appRoutes} from "./app/app.routes";
 import {provideEffects} from "@ngrx/effects";
 import {StatsEffects} from "./app/core/state/stats/stats.effects";
 import {ProjectEffects} from "./app/core/state/projects/project.effects";
-import {provideHttpClient, withXhr} from "@angular/common/http";
+import {provideHttpClient} from "@angular/common/http";
 import {provideStoreDevtools} from "@ngrx/store-devtools";
 import {serversReducer} from "./app/core/state/servers/server.reducer";
 import {ServerEffects} from "./app/core/state/servers/server.effects";
@@ -36,6 +36,6 @@ bootstrapApplication(AppComponent, {
     provideEffects(StatsEffects, ProjectEffects, ServerEffects, LabelEffects),
     provideStoreDevtools({maxAge: 25, logOnly: environment.production}),
     provideRouter(appRoutes),
-    provideHttpClient(withXhr())
+    provideHttpClient()
   ]
 }).catch(err => console.error(err));
