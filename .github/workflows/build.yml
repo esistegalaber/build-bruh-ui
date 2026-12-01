@@ -128,10 +128,12 @@ jobs:
             type=sha,prefix=sha-,enable={{is_default_branch}}
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
-          # metadata-action takes the description from the GitHub repo's (empty), which would overwrite the
-          # Dockerfile's label; keep this text in step with it
+          # metadata-action takes the description from the GitHub repo's (empty) and the licence from its
+          # licence (on a PR still the one of main), which would overwrite the Dockerfile's
+          # labels; keep these two in step with it
           labels: |
             org.opencontainers.image.description=Build Bruh UI: the Angular app, served by nginx, with /api passed on to the API
+            org.opencontainers.image.licenses=AGPL-3.0-only
       # amd64 only; the Dockerfile is architecture-neutral, so it also builds natively on arm64
       - name: Build image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -158,6 +160,11 @@ jobs:
           user=$(docker inspect --format '{{.Config.User}}' build-bruh-ui:ci)
           echo "Image user: '$user'"
           case "$user" in ""|0|0:*|root|root:*) echo "::error::The image runs as root"; exit 1;; esac
+      - name: Check the image's licence label
+        run: |
+          licence=$(docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.licenses" }}' build-bruh-ui:ci)
+          echo "Image licence: '$licence'"
+          [ "$licence" = "AGPL-3.0-only" ] || { echo "::error::The image's licence label is '$licence', not AGPL-3.0-only"; exit 1; }
       # The UI starts read-only before its API exists (/api answers 502), then a stub API comes up and /api
       # works without restarting the UI. The stub echoes the URL it got, so the pass-through is checked too.
       - name: Smoke test
