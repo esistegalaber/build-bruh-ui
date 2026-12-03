@@ -12,23 +12,7 @@ interface NavItem {
   signedInOnly?: boolean
 }
 
-interface FooterLink {
-  href: string
-  /** expanded: the link's text */
-  text: string
-  /** collapsed: the link's icon */
-  icon: string
-  /** expanded: plain text before the link */
-  prefix?: string
-  /** expanded: the link's accessible name, where the text alone isn't enough */
-  ariaLabel?: string
-  /** collapsed: the link's title and screen-reader label */
-  collapsedLabel: string
-  /** expanded: plain text after the link */
-  separator?: string
-}
-
-/** The app's sidebar: logo, main navigation, the signed-in user and their organisation switcher, or the Sign in link, the theme switch and the licence and source links. Collapses to icons only; on phones it is the slide-out menu. */
+/** The app's sidebar: logo, main navigation, the signed-in user and their organisation switcher, or the Sign in link and the theme switch. Collapses to icons only; on phones it is the slide-out menu. */
 @Component({
   selector: 'bz-sidenav',
   template: `
@@ -168,27 +152,6 @@ interface FooterLink {
             </button>
           }
         </div>
-        <div class="flex gap-1 text-xs text-base-content/70" [class.flex-col]="!sideNav.text" [class.items-center]="!sideNav.text"
-             [class.flex-wrap]="sideNav.text" [class.items-baseline]="sideNav.text" [class.px-2]="sideNav.text">
-          @for (link of footerLinks; track link.href) {
-            @if (sideNav.text) {
-              @if (link.prefix) {
-                <span>{{ link.prefix }}</span>
-              }
-              <a [href]="link.href" target="_blank" rel="noopener" [attr.aria-label]="link.ariaLabel"
-                 class="link link-hover font-medium">{{ link.text }}</a>
-              @if (link.separator) {
-                <span aria-hidden="true">{{ link.separator }}</span>
-              }
-            } @else {
-              <a [href]="link.href" target="_blank" rel="noopener" [attr.title]="link.collapsedLabel"
-                 class="flex items-center justify-center size-9 rounded-lg text-base-content/70 hover:bg-base-200 hover:text-base-content">
-                <span class="material-icons text-[18px]" aria-hidden="true">{{ link.icon }}</span>
-                <span class="sr-only">{{ link.collapsedLabel }}</span>
-              </a>
-            }
-          }
-        </div>
       </div>
     </aside>
   `,
@@ -264,16 +227,6 @@ export class SideNav {
     {path: '/projects', label: 'Projects', icon: 'folder', cyId: 'nav-projects'},
     {path: '/labels', label: 'Labels', icon: 'sell', cyId: 'nav-labels'},
     {path: '/tokens', label: 'Tokens', icon: 'key', cyId: 'nav-tokens', signedInOnly: true},
-  ]
-
-  /** The licence and the source of the UI and the API (AGPL-3.0: whoever runs a modified version points these to their own source). */
-  readonly footerLinks: FooterLink[] = [
-    {href: 'https://github.com/esistegalaber/build-bruh-ui/blob/main/LICENSE', text: 'AGPL-3.0', icon: 'gavel',
-      collapsedLabel: 'License: AGPL-3.0', separator: '·'},
-    {href: 'https://github.com/esistegalaber/build-bruh-ui', text: 'UI', icon: 'code', prefix: 'Source:',
-      ariaLabel: 'UI source code', collapsedLabel: 'UI source code', separator: '·'},
-    {href: 'https://github.com/esistegalaber/build-bruh-api', text: 'API', icon: 'terminal',
-      ariaLabel: 'API source code', collapsedLabel: 'API source code'},
   ]
 
   readonly themes: { name: Theme, label: string, icon: string }[] = [
