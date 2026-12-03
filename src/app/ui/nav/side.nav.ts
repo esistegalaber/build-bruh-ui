@@ -26,7 +26,7 @@ interface FooterLink {
   separator?: string
 }
 
-/** The app's sidebar: logo, main navigation, the theme switch and the licence and source links. Collapses to icons only; on phones it is the slide-out menu. */
+/** The app's sidebar: logo, main navigation, the Sign in link, the theme switch and the licence and source links. Collapses to icons only; on phones it is the slide-out menu. */
 @Component({
   selector: 'bz-sidenav',
   template: `
@@ -70,6 +70,19 @@ interface FooterLink {
       </nav>
 
       <div class="mt-auto flex flex-col gap-2">
+        <!-- not in Main: it isn't a page of data, and the spot can show the signed-in user later -->
+        <a routerLink="/login" routerLinkActive ariaCurrentWhenActive="page" data-testid="nav-sign-in" (click)="navigated.emit()"
+           [attr.title]="sideNav.text ? null : 'Sign in'"
+           class="flex items-center gap-3 min-h-11 px-3 rounded-[10px] text-base-content/70 font-medium no-underline
+                  hover:bg-base-200 hover:text-base-content
+                  aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary aria-[current=page]:font-semibold">
+          <span class="material-icons text-[20px]" aria-hidden="true">login</span>
+          @if (sideNav.text) {
+            <span>Sign in</span>
+          } @else {
+            <span class="sr-only">Sign in</span>
+          }
+        </a>
         @if (sideNav.text) {
           <div class="text-xs font-semibold text-base-content/70 px-2">Theme</div>
         }

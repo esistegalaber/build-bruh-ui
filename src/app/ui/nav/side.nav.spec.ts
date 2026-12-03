@@ -92,6 +92,50 @@ describe('SideNav', () => {
     expect(document.activeElement).toBe(byTestId('drawer-close'))
   })
 
+  // TC5 (guard)
+  it('keeps exactly the seven pages in the Main navigation, in order', async () => {
+    await render(true)
+    const main = el().querySelector('nav[aria-label="Main"]') as HTMLElement
+    const labels = Array.from(main.querySelectorAll('a')).map((a) => a.querySelector('span:last-child')?.textContent?.trim())
+    expect(labels).toEqual(['Home', 'Build Sets', 'Builds', 'Deployments', 'Servers', 'Projects', 'Labels'])
+  })
+
+  describe('sign in link', () => {
+    const signIn = () => byTestId('nav-sign-in')
+
+    // TC4
+    it('expanded, links to /login with the text Sign in, outside the Main navigation', async () => {
+      await render(true)
+      expect(signIn(), 'the Sign in link').toBeTruthy()
+      expect(signIn().tagName).toBe('A')
+      expect(signIn().getAttribute('href')).toBe('/login')
+      expect(signIn().textContent).toContain('Sign in')
+      expect(signIn().closest('nav[aria-label="Main"]')).toBeNull()
+      expect(Array.from(el().querySelectorAll('nav[aria-label="Main"] a')).map((a) => a.getAttribute('href')))
+        .not.toContain('/login')
+    })
+
+    // TC4
+    it('collapsed, shows an icon with the title and the screen-reader label Sign in', async () => {
+      await render(false)
+      expect(signIn(), 'the Sign in link').toBeTruthy()
+      expect(signIn().getAttribute('href')).toBe('/login')
+      expect(signIn().getAttribute('title')).toBe('Sign in')
+      expect(signIn().querySelector('.sr-only')?.textContent?.trim()).toBe('Sign in')
+      expect(signIn().querySelector('.material-icons')).not.toBeNull()
+    })
+
+    // TC4
+    it('reports that a page was chosen when clicked', async () => {
+      await render(true)
+      let navigated = 0
+      fixture.componentInstance.navigated.subscribe(() => navigated++)
+      expect(signIn(), 'the Sign in link').toBeTruthy()
+      signIn().click()
+      expect(navigated).toBe(1)
+    })
+  })
+
   describe('licence and source footer', () => {
     const LICENSE = 'https://github.com/esistegalaber/build-bruh-ui/blob/main/LICENSE'
     const UI_SOURCE = 'https://github.com/esistegalaber/build-bruh-ui'
