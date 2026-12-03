@@ -3,9 +3,10 @@ import {HttpClient, HttpErrorResponse} from "@angular/common/http";
 import {Actions, createEffect, ofType, ROOT_EFFECTS_INIT} from "@ngrx/effects";
 import {Action} from "@ngrx/store";
 import {Observable, of, switchMap} from "rxjs";
-import {catchError, map} from "rxjs/operators";
+import {catchError, map, tap} from "rxjs/operators";
 import {IUser} from "../model";
 import {organisationSwitched, sessionLoaded, signedOut} from "./session.actions";
+import {ACTIVE_ORGANISATION_KEY} from "./session.reducer";
 import {backendErrorOccurred} from "../alerts/alert.actions";
 
 @Injectable()
@@ -26,6 +27,13 @@ export class SessionEffects {
 
   /** Remembers the active organisation in this browser. */
   rememberOrganisation$ = createEffect(() => this.actions$.pipe(
-    ofType(organisationSwitched)
+    ofType(organisationSwitched),
+    tap(({login}) => {
+      try {
+        localStorage.setItem(ACTIVE_ORGANISATION_KEY, login)
+      } catch {
+        // storage is full or blocked: the switch still holds for this visit
+      }
+    })
   ), {dispatch: false})
 }

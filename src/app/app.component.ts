@@ -4,7 +4,8 @@ import {AsyncPipe} from '@angular/common';
 import {RouterModule} from '@angular/router';
 import {Store} from '@ngrx/store';
 import {alertState, theSideNavState} from './core/state/selectors';
-import {Buildz, selectSessionStatus, selectSignedInUser} from './core';
+import {Buildz, selectActiveOrganisation, selectOrganisations, selectSessionStatus, selectSignedInUser} from './core';
+import {organisationSwitched} from './core/state/session/session.actions';
 import {clearAlert} from './core/state/alerts/alert.actions';
 import {loadBuildStats} from './core/state/stats/stats.state';
 import {toggleSideNavState} from './core/state/nav/nav.actions';
@@ -50,6 +51,8 @@ export const PHONE_QUERY = '(width < 48rem)'
         <bz-sidenav class="flex min-h-full" [class.w-60]="nav().text"
                     [sideNav]="nav()" [theme]="themeService.theme()"
                     [sessionStatus]="sessionStatus()" [user]="user()"
+                    [organisations]="organisations()" [activeOrganisation]="activeOrganisation()"
+                    (organisationSelected)="selectOrganisation($event)"
                     (toggleLabels)="toggleSideNav()" (themeSelected)="selectTheme($event)"
                     (navigated)="menuOpen.set(false)" (closeMenu)="closeMenu()"></bz-sidenav>
       </div>
@@ -68,6 +71,8 @@ export class AppComponent implements OnInit {
 
   protected readonly sessionStatus = toSignal(this.store.select(selectSessionStatus), {initialValue: 'unknown' as const})
   protected readonly user = toSignal(this.store.select(selectSignedInUser), {initialValue: null})
+  protected readonly organisations = toSignal(this.store.select(selectOrganisations), {initialValue: []})
+  protected readonly activeOrganisation = toSignal(this.store.select(selectActiveOrganisation), {initialValue: null})
 
   /** whether the screen is narrow enough for the top bar and the slide-out menu */
   readonly isPhone = signal(false)
@@ -122,6 +127,10 @@ export class AppComponent implements OnInit {
 
   toggleSideNav(): void {
     this.store.dispatch(toggleSideNavState())
+  }
+
+  selectOrganisation(login: string): void {
+    this.store.dispatch(organisationSwitched({login}))
   }
 
   selectTheme(theme: Theme): void {

@@ -26,7 +26,7 @@ interface FooterLink {
   separator?: string
 }
 
-/** The app's sidebar: logo, main navigation, the signed-in user or the Sign in link, the theme switch and the licence and source links. Collapses to icons only; on phones it is the slide-out menu. */
+/** The app's sidebar: logo, main navigation, the signed-in user and their organisation switcher, or the Sign in link, the theme switch and the licence and source links. Collapses to icons only; on phones it is the slide-out menu. */
 @Component({
   selector: 'bz-sidenav',
   template: `
@@ -73,6 +73,50 @@ interface FooterLink {
         <!-- not in Main: it isn't a page of data. Nothing while the session is unknown, so Sign in doesn't flash for a signed-in user -->
         @switch (sessionStatus) {
           @case ('signedIn') {
+            <!-- the active organisation, switched in one click; just above the user -->
+            <div data-testid="nav-organisation" class="flex flex-col" [class.items-center]="!sideNav.text">
+              @if (activeOrganisationEntry(); as active) {
+                <div class="dropdown dropdown-top" [class.w-full]="sideNav.text">
+                  <button type="button" tabindex="0" data-testid="nav-organisation-trigger" aria-haspopup="true"
+                          [attr.title]="sideNav.text ? null : active.login"
+                          class="flex items-center gap-3 w-full min-h-11 px-3 rounded-[10px] text-base-content font-medium cursor-pointer
+                                 hover:bg-base-200" [class.justify-center]="!sideNav.text" [class.px-1]="!sideNav.text">
+                    @if (active.avatarUrl && failedAvatar() !== active.avatarUrl) {
+                      <img [src]="active.avatarUrl" alt="" class="size-7 shrink-0 rounded-md object-cover" (error)="failedAvatar.set(active.avatarUrl)"/>
+                    } @else {
+                      <span class="material-icons text-[24px] shrink-0" aria-hidden="true">groups</span>
+                    }
+                    @if (sideNav.text) {
+                      <span class="truncate text-left">{{ active.login }}</span>
+                      <span class="material-icons text-[20px] ml-auto shrink-0 text-base-content/70" aria-hidden="true">unfold_more</span>
+                    } @else {
+                      <span class="sr-only">{{ active.login }}</span>
+                    }
+                  </button>
+                  <ul tabindex="0" aria-label="Organisations"
+                      class="dropdown-content menu z-30 w-56 p-2 mb-1 rounded-[10px] bg-base-100 border border-base-content/20 shadow-md">
+                    @for (organisation of organisations; track organisation.login) {
+                      <li>
+                        <button type="button" data-testid="nav-organisation-option" (click)="chooseOrganisation(organisation.login, $event)"
+                                [attr.aria-current]="organisation.login === active.login ? 'true' : null"
+                                class="flex items-center gap-2 aria-[current=true]:bg-primary/10 aria-[current=true]:text-primary aria-[current=true]:font-semibold">
+                          @if (organisation.avatarUrl && failedAvatar() !== organisation.avatarUrl) {
+                            <img [src]="organisation.avatarUrl" alt="" class="size-5 shrink-0 rounded object-cover" (error)="failedAvatar.set(organisation.avatarUrl)"/>
+                          } @else {
+                            <span class="size-5 shrink-0" aria-hidden="true"></span>
+                          }
+                          <span class="truncate">{{ organisation.login }}</span>
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                </div>
+              } @else if (sideNav.text) {
+                <span class="px-3 text-sm text-base-content/70">No organisation</span>
+              } @else {
+                <span class="px-1 text-xs text-base-content/70 text-center">No organisation</span>
+              }
+            </div>
             @if (user; as signedIn) {
               <div data-testid="nav-user" class="flex items-center gap-3 min-h-11 px-3 rounded-[10px] text-base-content font-medium"
                    [class.justify-center]="!sideNav.text" [class.px-1]="!sideNav.text" [attr.title]="sideNav.text ? null : displayName(signedIn)">
@@ -180,6 +224,17 @@ export class SideNav {
 
   /** the avatar address that didn't load: the person icon takes its place */
   readonly failedAvatar = signal<string | null>(null)
+
+  /** the active organisation: the one with the active login, else the first (there is always one when the user has any) */
+  activeOrganisationEntry(): IOrganisation | undefined {
+    return this.organisations.find((organisation) => organisation.login === this.activeOrganisation) ?? this.organisations[0]
+  }
+
+  /** Reports the choice and closes the dropdown, which a CSS dropdown only does when it loses the focus. */
+  chooseOrganisation(login: string, event: Event): void {
+    this.organisationSelected.emit(login)
+    ;(event.currentTarget as HTMLElement).blur()
+  }
 
   /** the name, the login when the user has none */
   displayName(user: IUser): string {

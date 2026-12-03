@@ -5,9 +5,5 @@ const selectSession = createFeatureSelector<SessionState>('session')
 
 export const selectSessionStatus = createSelector(selectSession, (session) => session.status)
 export const selectSignedInUser = createSelector(selectSession, (session) => session.user)
-export const selectOrganisations = createSelector(selectSession, (): IOrganisation[] => {
-  throw new Error('not implemented: selectOrganisations')
-})
-export const selectActiveOrganisation = createSelector(selectSession, (): string | null => {
-  throw new Error('not implemented: selectActiveOrganisation')
-})
+export const selectOrganisations = createSelector(selectSession, (session): IOrganisation[] => session.organisations)
+export const selectActiveOrganisation = createSelector(selectSession, (session): string | null => session.activeOrganisation)
