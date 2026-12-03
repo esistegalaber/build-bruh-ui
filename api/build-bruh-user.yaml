@@ -1,0 +1,63 @@
+# Build Bruh user contract: for the UI only. It is not served and not part of the public API (build-bruh-api.yaml),
+# so it sits outside the served openapi/ folder. The UI keeps a copy and generates its types from it.
+openapi: 3.0.3
+info:
+  title: Build Bruh user contract
+  version: 0.1.0
+  description: |-
+    Who is signed in, for the Build Bruh UI. Not a public API: pipelines and the CLI use build-bruh-api.yaml.
+servers:
+  - url: /
+    description: This Build Bruh instance
+
+tags:
+  - name: User
+    description: The user of the browser session.
+
+paths:
+
+  /api/auth/user:
+    get:
+      tags: [User]
+      operationId: getSignedInUser
+      summary: The signed-in user
+      description: >-
+        The Build Bruh user of the session, as stored by Build Bruh. Answers `401` with an empty body (and no
+        redirect) when nobody is signed in, or when the session's user no longer exists.
+      responses:
+        '200':
+          description: The signed-in user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IUser'
+        '401':
+          description: Nobody is signed in. The body is empty.
+
+components:
+  schemas:
+
+    IUser:
+      type: object
+      description: A user who signed in with an identity provider.
+      required: [provider, login]
+      properties:
+        provider:
+          type: string
+          description: The identity provider the user signed in with.
+          enum: [github]
+          example: github
+        login:
+          type: string
+          description: The user's login at the provider.
+          example: octocat
+        name:
+          type: string
+          nullable: true
+          description: The user's display name at the provider, if they have one.
+          example: The Octocat
+        avatarUrl:
+          type: string
+          nullable: true
+          description: Address of the user's avatar image, if they have one.
+          example: https://avatars.githubusercontent.com/u/583231

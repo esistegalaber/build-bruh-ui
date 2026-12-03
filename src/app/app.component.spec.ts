@@ -7,17 +7,18 @@ import {loadBuildStats} from './core/state/stats/stats.state'
 import {toggleSideNavState} from './core/state/nav/nav.actions'
 import {clearAlert} from './core/state/alerts/alert.actions'
 import * as CoreActions from './core/actions'
-import {IAlert} from './core'
+import {IAlert, SessionState} from './core'
+import {aUser} from '../testing/data'
 
 describe('AppComponent', () => {
   const NO_ALERT: IAlert = {type: '', heading: '', message: ''}
 
-  function render(alert: IAlert = NO_ALERT) {
+  function render(alert: IAlert = NO_ALERT, session: SessionState = {status: 'signedOut', user: null}) {
     TestBed.configureTestingModule({
       imports: [AppComponent],
       providers: [
         provideRouter([]),
-        provideMockStore({initialState: {alert, nav: {sidenav: {text: true}}}})
+        provideMockStore({initialState: {alert, nav: {sidenav: {text: true}}, session}})
       ]
     })
     const store = TestBed.inject(MockStore)
@@ -40,6 +41,16 @@ describe('AppComponent', () => {
     const {byTestId} = render()
     expect(byTestId('side-nav-toggle').getAttribute('aria-expanded')).toBe('true')
     expect(byTestId('nav-builds')).toBeTruthy()
+  })
+
+  it.each([
+    {name: 'a signed-out visitor', session: {status: 'signedOut', user: null} as SessionState, shown: 'nav-sign-in', hidden: 'nav-user'},
+    {name: 'a signed-in user', session: {status: 'signedIn', user: aUser()} as SessionState, shown: 'nav-user', hidden: 'nav-sign-in'},
+    {name: 'a pending session', session: {status: 'unknown', user: null} as SessionState, shown: null, hidden: 'nav-user'},
+  ])('shows the session from the store in the side nav for $name', ({session, shown, hidden}) => {
+    const {byTestId} = render(NO_ALERT, session)
+    if (shown) expect(byTestId(shown)).toBeTruthy()
+    expect(byTestId(hidden)).toBeNull()
   })
 
   it('toggles the side nav labels through the store', () => {
@@ -85,7 +96,7 @@ describe('AppComponent', () => {
     function renderOnPhone() {
       TestBed.configureTestingModule({
         imports: [AppComponent],
-        providers: [provideRouter([{path: '**', children: []}]), provideMockStore({initialState: {alert: NO_ALERT, nav: {sidenav: {text: false}}}})]
+        providers: [provideRouter([{path: '**', children: []}]), provideMockStore({initialState: {alert: NO_ALERT, nav: {sidenav: {text: false}}, session: {status: 'signedOut', user: null}}})]
       })
       const fixture = TestBed.createComponent(AppComponent)
       fixture.detectChanges()

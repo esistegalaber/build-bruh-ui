@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, Output, viewChild} from "@angular/core";
+import {ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, Output, signal, viewChild} from "@angular/core";
 import {RouterModule} from "@angular/router";
 import {ISideNav, IUser, SessionStatus} from "../../core";
 import {Theme} from "../../core/theme.service";
@@ -26,7 +26,7 @@ interface FooterLink {
   separator?: string
 }
 
-/** The app's sidebar: logo, main navigation, the Sign in link, the theme switch and the licence and source links. Collapses to icons only; on phones it is the slide-out menu. */
+/** The app's sidebar: logo, main navigation, the signed-in user or the Sign in link, the theme switch and the licence and source links. Collapses to icons only; on phones it is the slide-out menu. */
 @Component({
   selector: 'bz-sidenav',
   template: `
@@ -70,19 +70,40 @@ interface FooterLink {
       </nav>
 
       <div class="mt-auto flex flex-col gap-2">
-        <!-- not in Main: it isn't a page of data, and the spot can show the signed-in user later -->
-        <a routerLink="/login" routerLinkActive ariaCurrentWhenActive="page" data-testid="nav-sign-in" (click)="navigated.emit()"
-           [attr.title]="sideNav.text ? null : 'Sign in'"
-           class="flex items-center gap-3 min-h-11 px-3 rounded-[10px] text-base-content/70 font-medium no-underline
-                  hover:bg-base-200 hover:text-base-content
-                  aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary aria-[current=page]:font-semibold">
-          <span class="material-icons text-[20px]" aria-hidden="true">login</span>
-          @if (sideNav.text) {
-            <span>Sign in</span>
-          } @else {
-            <span class="sr-only">Sign in</span>
+        <!-- not in Main: it isn't a page of data. Nothing while the session is unknown, so Sign in doesn't flash for a signed-in user -->
+        @switch (sessionStatus) {
+          @case ('signedIn') {
+            @if (user; as signedIn) {
+              <div data-testid="nav-user" class="flex items-center gap-3 min-h-11 px-3 rounded-[10px] text-base-content font-medium"
+                   [class.justify-center]="!sideNav.text" [class.px-1]="!sideNav.text" [attr.title]="sideNav.text ? null : displayName(signedIn)">
+                @if (signedIn.avatarUrl && failedAvatar() !== signedIn.avatarUrl) {
+                  <img [src]="signedIn.avatarUrl" alt="" class="size-7 shrink-0 rounded-full object-cover" (error)="failedAvatar.set(signedIn.avatarUrl)"/>
+                } @else {
+                  <span class="material-icons text-[24px] shrink-0" aria-hidden="true">person</span>
+                }
+                @if (sideNav.text) {
+                  <span class="truncate">{{ displayName(signedIn) }}</span>
+                } @else {
+                  <span class="sr-only">{{ displayName(signedIn) }}</span>
+                }
+              </div>
+            }
           }
-        </a>
+          @case ('signedOut') {
+            <a routerLink="/login" routerLinkActive ariaCurrentWhenActive="page" data-testid="nav-sign-in" (click)="navigated.emit()"
+               [attr.title]="sideNav.text ? null : 'Sign in'"
+               class="flex items-center gap-3 min-h-11 px-3 rounded-[10px] text-base-content/70 font-medium no-underline
+                      hover:bg-base-200 hover:text-base-content
+                      aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary aria-[current=page]:font-semibold">
+              <span class="material-icons text-[20px]" aria-hidden="true">login</span>
+              @if (sideNav.text) {
+                <span>Sign in</span>
+              } @else {
+                <span class="sr-only">Sign in</span>
+              }
+            </a>
+          }
+        }
         @if (sideNav.text) {
           <div class="text-xs font-semibold text-base-content/70 px-2">Theme</div>
         }
@@ -133,7 +154,7 @@ export class SideNav {
   sideNav!: ISideNav
   @Input()
   theme!: Theme
-  /** STUB (red commit): the session's status and user, as the store holds them */
+  /** the session's status and user, as the store holds them */
   @Input()
   sessionStatus!: SessionStatus
   @Input()
@@ -148,6 +169,14 @@ export class SideNav {
   /** the close button of the slide-out menu on phones */
   @Output()
   closeMenu = new EventEmitter<void>()
+
+  /** the avatar address that didn't load: the person icon takes its place */
+  readonly failedAvatar = signal<string | null>(null)
+
+  /** the name, the login when the user has none */
+  displayName(user: IUser): string {
+    return user.name || user.login
+  }
 
   private readonly closeButton = viewChild<ElementRef<HTMLButtonElement>>('closeButton')
 

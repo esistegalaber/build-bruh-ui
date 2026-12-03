@@ -43,11 +43,11 @@ Run a subset with `npx ng test --watch=false --include='src/app/builds/**/*.spec
 
 ## API types
 
-The API types are generated from a copy of the [API contract](https://github.com/esistegalaber/build-bruh-api) in `api/build-bruh-api.yaml`:
+The API types are generated from two copies of contracts of [build-bruh-api](https://github.com/esistegalaber/build-bruh-api): the public API contract in `api/build-bruh-api.yaml`, and the user contract (who is signed in, for the UI only) in `api/build-bruh-user.yaml`:
 
 ```bash
-npm run api:generate   # regenerate the types from the copy, without network access
-npm run api:check      # fail if the generated types don't match the copy (runs in CI)
+npm run api:generate   # regenerate the types from the copies, without network access
+npm run api:check      # fail if the generated types don't match the copies (runs in CI)
 ```
 
 ## Docker
@@ -90,5 +90,5 @@ version comes from the tag only: `package.json` stays at `1.0.0-SNAPSHOT` and is
 
 build-bruh-ui is licensed under the [GNU Affero General Public License v3.0 only](LICENSE) (`AGPL-3.0-only`) from `v0.6.0` on. Releases up to `v0.5.0` stay under Apache 2.0.
 
-- `api/build-bruh-api.yaml` is a copy of the API contract of [build-bruh-api](https://github.com/esistegalaber/build-bruh-api) and stays under Apache 2.0.
+- `api/build-bruh-api.yaml` and `api/build-bruh-user.yaml` are copies of contracts of [build-bruh-api](https://github.com/esistegalaber/build-bruh-api) and stay under Apache 2.0.
 - The side nav shows "AGPL-3.0" and links to the source of build-bruh-ui and build-bruh-api. Whoever runs a modified version must point those links (`footerLinks` in `src/app/ui/nav/side.nav.ts`) to their own source.

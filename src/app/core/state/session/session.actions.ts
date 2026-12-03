@@ -1,4 +1,3 @@
-// STUB (red commit): the actions of the session slice.
 import {createAction, props} from "@ngrx/store";
 import {IUser} from "../model";
 

@@ -1,4 +1,5 @@
 import type {components} from '../api/build-bruh-api'
+import type {components as userComponents} from '../api/build-bruh-user'
 
 // API models
 // ----------
@@ -206,10 +207,10 @@ export interface EditableBuildTemplate {
   buildNumber: number | null
 }
 
-// STUB (red commit): replaced by the type generated from api/build-bruh-user.yaml; not decided by the tests.
-export type IUser = { provider: 'github', login: string, name: string | null, avatarUrl: string | null }
+/** The signed-in user, from the user contract (api/build-bruh-user.yaml): the API sends every property, `name` and `avatarUrl` may be `null`. */
+export type IUser = Present<userComponents['schemas']['IUser']>
 
-// STUB (red commit): the session slice's state, as decided in the task.
+/** `unknown` until the API has answered who is signed in. */
 export type SessionStatus = 'unknown' | 'signedIn' | 'signedOut'
 
 export interface SessionState {

@@ -4,7 +4,7 @@ import {AsyncPipe} from '@angular/common';
 import {RouterModule} from '@angular/router';
 import {Store} from '@ngrx/store';
 import {alertState, theSideNavState} from './core/state/selectors';
-import {Buildz} from './core';
+import {Buildz, selectSessionStatus, selectSignedInUser} from './core';
 import {clearAlert} from './core/state/alerts/alert.actions';
 import {loadBuildStats} from './core/state/stats/stats.state';
 import {toggleSideNavState} from './core/state/nav/nav.actions';
@@ -49,6 +49,7 @@ export const PHONE_QUERY = '(width < 48rem)'
         <label for="nav-drawer" class="drawer-overlay" aria-label="Close the menu"></label>
         <bz-sidenav class="flex min-h-full" [class.w-60]="nav().text"
                     [sideNav]="nav()" [theme]="themeService.theme()"
+                    [sessionStatus]="sessionStatus()" [user]="user()"
                     (toggleLabels)="toggleSideNav()" (themeSelected)="selectTheme($event)"
                     (navigated)="menuOpen.set(false)" (closeMenu)="closeMenu()"></bz-sidenav>
       </div>
@@ -64,6 +65,9 @@ export class AppComponent implements OnInit {
 
   alert = this.store.select(alertState)
   private readonly sideNavState = toSignal(this.store.select(theSideNavState), {initialValue: {text: true}})
+
+  protected readonly sessionStatus = toSignal(this.store.select(selectSessionStatus), {initialValue: 'unknown' as const})
+  protected readonly user = toSignal(this.store.select(selectSignedInUser), {initialValue: null})
 
   /** whether the screen is narrow enough for the top bar and the slide-out menu */
   readonly isPhone = signal(false)

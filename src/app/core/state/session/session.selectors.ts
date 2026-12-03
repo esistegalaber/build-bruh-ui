@@ -1,9 +1,7 @@
-// STUB (red commit): the selectors of the session slice.
-import {IUser, SessionStatus} from "../model";
+import {createFeatureSelector, createSelector} from "@ngrx/store";
+import {SessionState} from "../model";
 
-export const selectSessionStatus = (state: object): SessionStatus => {
-  throw new Error('not implemented')
-}
-export const selectSignedInUser = (state: object): IUser | null => {
-  throw new Error('not implemented')
-}
+const selectSession = createFeatureSelector<SessionState>('session')
+
+export const selectSessionStatus = createSelector(selectSession, (session) => session.status)
+export const selectSignedInUser = createSelector(selectSession, (session) => session.user)
