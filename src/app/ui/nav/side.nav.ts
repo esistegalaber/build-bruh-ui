@@ -1,6 +1,6 @@
 import {ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, Output, signal, viewChild} from "@angular/core";
 import {RouterModule} from "@angular/router";
-import {ISideNav, IUser, SessionStatus} from "../../core";
+import {ISideNav, IOrganisation, IUser, SessionStatus} from "../../core";
 import {Theme} from "../../core/theme.service";
 
 interface NavItem {
@@ -159,6 +159,14 @@ export class SideNav {
   sessionStatus!: SessionStatus
   @Input()
   user!: IUser | null
+  /** the user's organisations and the login of the active one */
+  @Input()
+  organisations: IOrganisation[] = []
+  @Input()
+  activeOrganisation: string | null = null
+  /** the login of the organisation chosen in the dropdown */
+  @Output()
+  organisationSelected = new EventEmitter<string>()
   @Output()
   toggleLabels = new EventEmitter<void>()
   @Output()

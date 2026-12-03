@@ -3,8 +3,8 @@ import {ComponentFixture, TestBed} from '@angular/core/testing'
 import {provideRouter, Router} from '@angular/router'
 import {SideNav} from './side.nav'
 import {Theme} from '../../core/theme.service'
-import {IUser, SessionStatus} from '../../core'
-import {aUser} from '../../../testing/data'
+import {IOrganisation, IUser, SessionStatus} from '../../core'
+import {aUser, anOrganisation} from '../../../testing/data'
 
 @Component({template: ''})
 class EmptyPage {
@@ -17,7 +17,8 @@ describe('SideNav', () => {
 
   /** the session as the store holds it; the nav of a signed-out visitor unless a test says otherwise */
   async function render(text = true, theme: Theme = 'light',
-                        session: { status: SessionStatus, user: IUser | null } = {status: 'signedOut', user: null}) {
+                        session: { status: SessionStatus, user: IUser | null } = {status: 'signedOut', user: null},
+                        organisations: { list: IOrganisation[], active: string | null } = {list: [], active: null}) {
     TestBed.configureTestingModule({
       imports: [SideNav],
       providers: [provideRouter([{path: '**', component: EmptyPage}])]
@@ -27,6 +28,8 @@ describe('SideNav', () => {
     fixture.componentRef.setInput('theme', theme)
     fixture.componentRef.setInput('sessionStatus', session.status)
     fixture.componentRef.setInput('user', session.user)
+    fixture.componentRef.setInput('organisations', organisations.list)
+    fixture.componentRef.setInput('activeOrganisation', organisations.active)
     await fixture.whenStable()
   }
 
@@ -219,6 +222,93 @@ describe('SideNav', () => {
       expect(byTestId('nav-sign-in'), 'the Sign in link').toBeTruthy()
       expect(byTestId('nav-sign-in').getAttribute('href')).toBe('/login')
       expect(byTestId('nav-user'), 'the user block').toBeNull()
+    })
+  })
+
+  describe('organisation switcher', () => {
+    const alpha = () => anOrganisation({login: 'Alpha', avatarUrl: 'https://avatars.githubusercontent.com/u/1'})
+    const zeta = () => anOrganisation({login: 'zeta-org', avatarUrl: 'https://avatars.githubusercontent.com/u/2'})
+    const both = (active: string | null = 'zeta-org') => ({list: [alpha(), zeta()], active})
+    const signedIn = () => ({status: 'signedIn' as const, user: aUser()})
+    const switcher = () => byTestId('nav-organisation')
+    const trigger = () => byTestId('nav-organisation-trigger')
+    const options = () => Array.from(el().querySelectorAll<HTMLElement>('[data-testid="nav-organisation-option"]'))
+    /** what a sighted user reads: the text without the screen-reader label and the icons */
+    const visibleText = (e: HTMLElement) => {
+      const copy = e.cloneNode(true) as HTMLElement
+      copy.querySelectorAll('.sr-only, .material-icons').forEach((n) => n.remove())
+      return copy.textContent?.trim()
+    }
+
+    // TC6
+    it('expanded, shows the avatar and the login of the active organisation', async () => {
+      await render(true, 'light', signedIn(), both('zeta-org'))
+      expect(trigger(), 'the dropdown trigger').toBeTruthy()
+      expect(visibleText(trigger())).toBe('zeta-org')
+      expect(trigger().querySelector('img')?.getAttribute('src')).toBe('https://avatars.githubusercontent.com/u/2')
+    })
+
+    // TC6
+    it('lists all organisations in its dropdown, with only the active one marked', async () => {
+      await render(true, 'light', signedIn(), both('zeta-org'))
+      expect(options().map((o) => o.textContent?.trim())).toEqual(['Alpha', 'zeta-org'])
+      expect(options().map((o) => o.getAttribute('aria-current'))).toEqual([null, 'true'])
+    })
+
+    // TC6
+    it('reports the login of the organisation clicked in the dropdown', async () => {
+      await render(true, 'light', signedIn(), both('zeta-org'))
+      const chosen: string[] = []
+      fixture.componentInstance.organisationSelected.subscribe((login) => chosen.push(login))
+      expect(options(), 'the options').toHaveLength(2)
+      options()[0].click()
+      expect(chosen).toEqual(['Alpha'])
+    })
+
+    // TC7
+    it('collapsed, shows only the avatar, with the login as title and screen-reader text', async () => {
+      await render(false, 'light', signedIn(), both('zeta-org'))
+      expect(trigger(), 'the dropdown trigger').toBeTruthy()
+      expect(trigger().querySelector('img')?.getAttribute('src')).toBe('https://avatars.githubusercontent.com/u/2')
+      expect(visibleText(trigger())).toBe('')
+      const titled = [trigger(), ...Array.from(trigger().querySelectorAll<HTMLElement>('[title]'))]
+        .map((e) => e.getAttribute('title'))
+      expect(titled).toContain('zeta-org')
+      expect(trigger().querySelector('.sr-only')?.textContent?.trim()).toBe('zeta-org')
+    })
+
+    // TC7
+    it('collapsed, shows an icon instead of the avatar when the organisation has none', async () => {
+      await render(false, 'light', signedIn(), {list: [alpha(), anOrganisation({login: 'zeta-org', avatarUrl: null})], active: 'zeta-org'})
+      expect(trigger(), 'the dropdown trigger').toBeTruthy()
+      expect(trigger().querySelector('img')).toBeNull()
+      expect(trigger().querySelector('.material-icons'), 'the icon').not.toBeNull()
+      expect(trigger().querySelector('.sr-only')?.textContent?.trim()).toBe('zeta-org')
+    })
+
+    // TC8
+    it('shows a muted No organisation, and no dropdown, for a signed-in user without organisations', async () => {
+      await render(true, 'light', signedIn(), {list: [], active: null})
+      expect(switcher(), 'the switcher').toBeTruthy()
+      expect(switcher().textContent?.trim()).toBe('No organisation')
+      expect(trigger(), 'the dropdown trigger').toBeNull()
+      expect(options()).toHaveLength(0)
+    })
+
+    // TC8
+    it.each([
+      {name: 'signed out', status: 'signedOut' as const},
+      {name: 'still loading', status: 'unknown' as const},
+    ])('shows no switcher when $name', async ({status}) => {
+      await render(true, 'light', signedIn(), both('Alpha'))
+      expect(switcher(), 'the switcher while signed in').toBeTruthy()
+      fixture.componentRef.setInput('sessionStatus', status)
+      fixture.componentRef.setInput('user', null)
+      await fixture.whenStable()
+      expect(switcher(), 'the switcher').toBeNull()
+      expect(trigger(), 'the dropdown trigger').toBeNull()
+      expect(el().textContent).not.toContain('No organisation')
+      expect(options()).toHaveLength(0)
     })
   })
 

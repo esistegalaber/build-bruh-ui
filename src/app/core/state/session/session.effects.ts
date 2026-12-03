@@ -5,7 +5,7 @@ import {Action} from "@ngrx/store";
 import {Observable, of, switchMap} from "rxjs";
 import {catchError, map} from "rxjs/operators";
 import {IUser} from "../model";
-import {sessionLoaded, signedOut} from "./session.actions";
+import {organisationSwitched, sessionLoaded, signedOut} from "./session.actions";
 import {backendErrorOccurred} from "../alerts/alert.actions";
 
 @Injectable()
@@ -23,4 +23,9 @@ export class SessionEffects {
         : of(signedOut(), backendErrorOccurred({errorResponse})))
     ))
   ))
+
+  /** Remembers the active organisation in this browser. */
+  rememberOrganisation$ = createEffect(() => this.actions$.pipe(
+    ofType(organisationSwitched)
+  ), {dispatch: false})
 }

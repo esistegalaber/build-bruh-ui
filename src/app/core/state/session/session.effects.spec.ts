@@ -1,7 +1,7 @@
 import {TestRequest} from '@angular/common/http/testing'
 import {ROOT_EFFECTS_INIT} from '@ngrx/effects'
 import {SessionEffects} from './session.effects'
-import {sessionLoaded, signedOut} from './session.actions'
+import {organisationSwitched, sessionLoaded, signedOut} from './session.actions'
 import {backendErrorOccurred} from '../alerts/alert.actions'
 import {API_ERROR, collect, setUpEffects} from '../../../../testing/effects'
 import {aUser} from '../../../../testing/data'
@@ -44,5 +44,15 @@ describe('SessionEffects', () => {
     const error = emitted.find((a) => a.type === backendErrorOccurred.type) as ReturnType<typeof backendErrorOccurred>
     expect(error.errorResponse.status).toBe(status)
     http.verify()
+  })
+
+  // TC5
+  it('stores the login of the organisation switched to in the browser', () => {
+    localStorage.clear()
+    const {effects, actions$} = setUpEffects(SessionEffects)
+    effects.rememberOrganisation$.subscribe()
+    actions$.next(organisationSwitched({login: 'zeta-org'}))
+    expect(localStorage.getItem('bb.activeOrganisation')).toBe('zeta-org')
+    localStorage.clear()
   })
 })

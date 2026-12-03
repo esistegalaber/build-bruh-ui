@@ -8,12 +8,14 @@ import {toggleSideNavState} from './core/state/nav/nav.actions'
 import {clearAlert} from './core/state/alerts/alert.actions'
 import * as CoreActions from './core/actions'
 import {IAlert, SessionState} from './core'
-import {aUser} from '../testing/data'
+import {organisationSwitched} from './core/state/session/session.actions'
+import {aUser, anOrganisation} from '../testing/data'
 
 describe('AppComponent', () => {
   const NO_ALERT: IAlert = {type: '', heading: '', message: ''}
+  const SIGNED_OUT: SessionState = {status: 'signedOut', user: null, organisations: [], activeOrganisation: null}
 
-  function render(alert: IAlert = NO_ALERT, session: SessionState = {status: 'signedOut', user: null}) {
+  function render(alert: IAlert = NO_ALERT, session: SessionState = SIGNED_OUT) {
     TestBed.configureTestingModule({
       imports: [AppComponent],
       providers: [
@@ -44,13 +46,26 @@ describe('AppComponent', () => {
   })
 
   it.each([
-    {name: 'a signed-out visitor', session: {status: 'signedOut', user: null} as SessionState, shown: 'nav-sign-in', hidden: 'nav-user'},
-    {name: 'a signed-in user', session: {status: 'signedIn', user: aUser()} as SessionState, shown: 'nav-user', hidden: 'nav-sign-in'},
-    {name: 'a pending session', session: {status: 'unknown', user: null} as SessionState, shown: null, hidden: 'nav-user'},
+    {name: 'a signed-out visitor', session: SIGNED_OUT, shown: 'nav-sign-in', hidden: 'nav-user'},
+    {name: 'a signed-in user', session: {status: 'signedIn', user: aUser(), organisations: [], activeOrganisation: null} as SessionState, shown: 'nav-user', hidden: 'nav-sign-in'},
+    {name: 'a pending session', session: {status: 'unknown', user: null, organisations: [], activeOrganisation: null} as SessionState, shown: null, hidden: 'nav-user'},
   ])('shows the session from the store in the side nav for $name', ({session, shown, hidden}) => {
     const {byTestId} = render(NO_ALERT, session)
     if (shown) expect(byTestId(shown)).toBeTruthy()
     expect(byTestId(hidden)).toBeNull()
+  })
+
+  // TC6
+  it('shows the active organisation from the store and dispatches the switch when another is clicked', () => {
+    const organisations = [anOrganisation({login: 'Alpha'}), anOrganisation({login: 'zeta-org'})]
+    const {fixture, dispatched, byTestId} = render(NO_ALERT,
+      {status: 'signedIn', user: aUser({organisations}), organisations, activeOrganisation: 'Alpha'})
+    expect(byTestId('nav-organisation-trigger'), 'the dropdown trigger').toBeTruthy()
+    expect(byTestId('nav-organisation-trigger').textContent).toContain('Alpha')
+    const options = Array.from(fixture.nativeElement.querySelectorAll('[data-testid="nav-organisation-option"]')) as HTMLElement[]
+    expect(options, 'the options').toHaveLength(2)
+    options[1].click()
+    expect(dispatched).toHaveBeenCalledWith(organisationSwitched({login: 'zeta-org'}))
   })
 
   it('toggles the side nav labels through the store', () => {
@@ -96,7 +111,7 @@ describe('AppComponent', () => {
     function renderOnPhone() {
       TestBed.configureTestingModule({
         imports: [AppComponent],
-        providers: [provideRouter([{path: '**', children: []}]), provideMockStore({initialState: {alert: NO_ALERT, nav: {sidenav: {text: false}}, session: {status: 'signedOut', user: null}}})]
+        providers: [provideRouter([{path: '**', children: []}]), provideMockStore({initialState: {alert: NO_ALERT, nav: {sidenav: {text: false}}, session: {status: 'signedOut', user: null, organisations: [], activeOrganisation: null}}})]
       })
       const fixture = TestBed.createComponent(AppComponent)
       fixture.detectChanges()

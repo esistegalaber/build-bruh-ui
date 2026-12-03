@@ -24,6 +24,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the tokens of a Team
+         * @description The Team's tokens, newest first, revoked ones included, without secrets. Any member of the organisation sees all of them, also those created by others.
+         */
+        get: operations["listTokens"];
+        put?: never;
+        /**
+         * Create a token for a Team
+         * @description Creates a named token for the Team of one of the session's organisations (the login is matched ignoring case) and records the user as a member of the Team. The response is the only time the secret is shown. Only `application/json` is accepted.
+         */
+        post: operations["createToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/token/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke a token
+         * @description Revokes a token of a Team whose organisation is one of the session's organisations: it stops being accepted. Revoking a token again changes nothing.
+         */
+        delete: operations["revokeToken"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -51,9 +95,111 @@ export interface components {
              * @example https://avatars.githubusercontent.com/u/583231
              */
             avatarUrl?: string | null;
+            /** @description The GitHub organisations the user belonged to at sign-in (at most 30), sorted by login ignoring case. Empty when there are none or GitHub's answer could not be read. Changes at GitHub show after the next sign-in. */
+            organisations: components["schemas"]["IOrganisation"][];
+        };
+        /** @description A GitHub organisation of the signed-in user. */
+        IOrganisation: {
+            /**
+             * @description The organisation's login at GitHub.
+             * @example esistegalaber
+             */
+            login: string;
+            /**
+             * @description Address of the organisation's avatar image, if it has one.
+             * @example https://avatars.githubusercontent.com/u/1
+             */
+            avatarUrl?: string | null;
+        };
+        /** @description A token to create. */
+        ICreateToken: {
+            /**
+             * @description The login of one of the session's organisations, matched ignoring case.
+             * @example esistegalaber
+             */
+            organisation: string;
+            /**
+             * @description What the token is for. Trimmed; 1 to 100 characters.
+             * @example Jenkins
+             */
+            name: string;
+        };
+        /** @description A Team's token, without its secret. */
+        IToken: {
+            /**
+             * Format: int64
+             * @description The token's id.
+             * @example 42
+             */
+            id: number;
+            /**
+             * @description What the token is for.
+             * @example Jenkins
+             */
+            name: string;
+            /**
+             * @description The first 8 characters of the secret after `bruh_`, to tell tokens apart.
+             * @example Zf3k9QpA
+             */
+            prefix: string;
+            /**
+             * Format: date-time
+             * @description When the token was created.
+             * @example 2026-12-03T09:30:00Z
+             */
+            createdAt: string;
+            /**
+             * @description The login of the user who created the token.
+             * @example octocat
+             */
+            createdBy: string;
+            /**
+             * Format: date-time
+             * @description When the token was revoked; null while it is active.
+             */
+            revokedAt?: string | null;
+        };
+        /** @description A new token with its secret. */
+        ITokenCreated: {
+            token: components["schemas"]["IToken"];
+            /**
+             * @description The secret a pipeline presents. Shown only in this response: Build Bruh keeps just its hash, so it cannot be shown again.
+             * @example bruh_Zf3k9QpA0123456789abcdefghijklmnopqrstuvw
+             */
+            secret: string;
+        };
+        /** @description Error response body. */
+        IExceptionInfo: {
+            /**
+             * @description Generic description of the error
+             * @example Not allowed
+             */
+            description: string;
+            /**
+             * @description What went wrong, for this request
+             * @example The organisation is not one of yours
+             */
+            message: string;
         };
     };
-    responses: never;
+    responses: {
+        /** @description Nobody is signed in. The body is empty. */
+        NotSignedIn: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content?: never;
+        };
+        /** @description The request was invalid: the organisation is missing, or the name is missing, blank or longer than 100 characters after trimming (creating a token only). */
+        InvalidRequest: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["IExceptionInfo"];
+            };
+        };
+    };
     parameters: never;
     requestBodies: never;
     headers: never;
@@ -85,6 +231,119 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    listTokens: {
+        parameters: {
+            query: {
+                /**
+                 * @description The login of one of the session's organisations, matched ignoring case.
+                 * @example esistegalaber
+                 */
+                organisation: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The Team's tokens, empty if it has none. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IToken"][];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["NotSignedIn"];
+            /** @description The organisation is not one of the session's organisations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IExceptionInfo"];
+                };
+            };
+        };
+    };
+    createToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ICreateToken"];
+            };
+        };
+        responses: {
+            /** @description The token and its secret. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ITokenCreated"];
+                };
+            };
+            400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["NotSignedIn"];
+            /** @description The organisation is not one of the session's organisations. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IExceptionInfo"];
+                };
+            };
+            /** @description The body is not `application/json`. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    revokeToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The token's id.
+                 * @example 42
+                 */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The token is revoked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["NotSignedIn"];
+            /** @description No such token, or its Team's organisation is not one of the session's organisations (the two are not told apart, so other Teams' tokens are not revealed). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IExceptionInfo"];
+                };
             };
         };
     };

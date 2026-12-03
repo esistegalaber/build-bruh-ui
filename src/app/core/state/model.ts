@@ -210,10 +210,17 @@ export interface EditableBuildTemplate {
 /** The signed-in user, from the user contract (api/build-bruh-user.yaml): the API sends every property, `name` and `avatarUrl` may be `null`. */
 export type IUser = Present<userComponents['schemas']['IUser']>
 
+/** A GitHub organisation of the signed-in user, from the user contract: `avatarUrl` may be `null`. */
+export type IOrganisation = Present<userComponents['schemas']['IOrganisation']>
+
 /** `unknown` until the API has answered who is signed in. */
 export type SessionStatus = 'unknown' | 'signedIn' | 'signedOut'
 
 export interface SessionState {
   status: SessionStatus
   user: IUser | null
+  /** the user's organisations as the API sent them; empty without a user */
+  organisations: IOrganisation[]
+  /** the login of the active organisation; null without organisations */
+  activeOrganisation: string | null
 }
