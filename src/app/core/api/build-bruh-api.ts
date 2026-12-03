@@ -1140,7 +1140,7 @@ export interface components {
              * @example not-found
              * @enum {string}
              */
-            key?: "not-found" | "invalid-request";
+            key?: "not-found" | "invalid-request" | "unauthorized";
             /**
              * @description Generic description of the error key
              * @example No such data
@@ -1159,7 +1159,7 @@ export interface components {
         SortDirection: "ASC" | "DESC";
     };
     responses: {
-        /** @description No credential, an unknown or revoked token, or no session (key `unauthorized`). */
+        /** @description No credential, an unknown or revoked token, an `Authorization` header that isn't a Bearer token, or a session without `X-Build-Bruh-Team` or for a Team the user isn't in (key `unauthorized`). */
         Unauthorized: {
             headers: {
                 [name: string]: unknown;
