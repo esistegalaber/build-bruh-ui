@@ -12,6 +12,7 @@ Structure: one folder per feature (`builds/`, `build-sets/`, …) with a routed 
 - **HTTP only in effects** (and data-loading guards), with relative `/api/v1/...` URLs; failures map to `AlertActions.backendErrorOccurred`.
 - **Generated API types:** never edit `api/build-bruh-api.yaml` or `src/app/core/api/build-bruh-api.ts`; run `npm run api:update`. `core/state/model.ts` builds the app's models from them.
 - **Forms use Signal Forms**, not `ngModel` or Reactive Forms. Edit a draft (`storeDraft` in `ui/forms/store-draft.ts`, or a `linkedSignal`), keep the form model flat (array items from the store are frozen and make it throw), bind `<select>` to text fields only, and use schema rules (`min()`, `required()`) instead of attributes on `[formField]` elements.
+- **Links to `/api/auth/...` are plain `href`s**, never `routerLink`: the sign-in redirect must be a full-page navigation, or the router handles the URL inside the app.
 - **Buttons inside a `<form>` need an explicit `type`**, or they submit the form as well.
 - **`@for` tracks by a stable key** (`track build.id`), never by the object.
 - Standalone components, inline templates, `@if`/`@for`, `inject()` in field initializers declared above the fields that use them.
