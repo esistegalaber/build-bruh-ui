@@ -46,8 +46,8 @@ Run a subset with `npx ng test --watch=false --include='src/app/builds/**/*.spec
 The API types are generated from a copy of the [API contract](https://github.com/esistegalaber/build-bruh-api) in `api/build-bruh-api.yaml`:
 
 ```bash
-npm run api:update   # fetch the contract from build-bruh-api's main (or API_CONTRACT_REF=<branch>) and regenerate the types
-npm run api:check    # fail if the copy or the generated types are out of date (runs in CI)
+npm run api:generate   # regenerate the types from the copy, without network access
+npm run api:check      # fail if the generated types don't match the copy (runs in CI)
 ```
 
 ## Docker
@@ -56,11 +56,12 @@ Published images are on GHCR, public, no login needed:
 
 ```bash
 docker pull ghcr.io/esistegalaber/build-bruh-ui:latest   # the newest release (also X.Y.Z and X.Y)
-docker pull ghcr.io/esistegalaber/build-bruh-ui:main     # the newest commit on main (also sha-<7>)
+docker pull ghcr.io/esistegalaber/build-bruh-ui:main     # the commit of main last published by hand (also sha-<7>)
 ```
 
-PRs publish `pr-<N>` (the PR number), deleted when the PR closes. Only images whose CI passed (unit tests, build,
-Trivy scan, smoke test) are published. The images are amd64 only.
+Images are published for a release tag `vX.Y.Z` and by a run started by hand on `main`
+(`gh workflow run build.yml -R esistegalaber/build-bruh-ui`); pushes and PRs publish none. Only images whose CI
+passed (unit tests, build, Trivy scan, smoke test) are published. The images are amd64 only.
 
 To build it yourself: the image builds the app itself, so a clean checkout is enough; no `npm run build` first:
 
@@ -77,7 +78,7 @@ docker run -d --read-only --tmpfs /tmp -p 4200:8080 -e BUILDZ_API=<api host> bui
 
 ## CI
 
-- **GitHub Actions** (`.github/workflows/build.yml`) runs on pushes to `main` and on pull requests. The unit tests (with coverage) and the production build run as parallel jobs. A third job runs a SonarCloud scan as soon as the unit tests are done, including their coverage (project `esistegalaber_build-bruh-ui`, configured in `sonar-project.properties`; needs the `SONAR_TOKEN` repository secret). After the unit tests and the build, the `docker` job builds the image, scans it with Trivy, smoke-tests it against a stub API and then publishes it to GHCR (see Docker). It also runs on release tags `vX.Y.Z`, without SonarCloud. `ghcr-cleanup.yml` deletes PR images when the PR closes and prunes old images weekly.
+- **GitHub Actions** (`.github/workflows/build.yml`) runs on pushes to `main`, on pull requests and when started by hand (`gh workflow run build.yml -R esistegalaber/build-bruh-ui`). The unit tests (with coverage) and the production build run as parallel jobs. A third job runs a SonarCloud scan as soon as the unit tests are done, including their coverage (project `esistegalaber_build-bruh-ui`, configured in `sonar-project.properties`; needs the `SONAR_TOKEN` repository secret), but only while the repo is public. The `docker` job runs only for a release tag `vX.Y.Z` (without SonarCloud) and for a run started by hand on `main`: after the unit tests and the build, it builds the image, scans it with Trivy, smoke-tests it against a stub API and then publishes it to GHCR (see Docker). Pushes and PRs build no image. `ghcr-cleanup.yml` prunes old images weekly and by hand.
 
 ## Releases
 
