@@ -8,6 +8,8 @@ interface NavItem {
   label: string
   icon: string
   cyId: string
+  /** shown only to a signed-in user */
+  signedInOnly?: boolean
 }
 
 interface FooterLink {
@@ -53,7 +55,7 @@ interface FooterLink {
       </div>
 
       <nav aria-label="Main" class="flex flex-col gap-1">
-        @for (item of items; track item.path) {
+        @for (item of visibleItems(); track item.path) {
           <a [routerLink]="item.path" routerLinkActive ariaCurrentWhenActive="page" [attr.data-testid]="item.cyId" (click)="navigated.emit()"
              [attr.title]="sideNav.text ? null : item.label"
              class="flex items-center gap-3 min-h-11 px-3 rounded-[10px] text-base-content/70 font-medium no-underline
@@ -230,6 +232,11 @@ export class SideNav {
     return this.organisations.find((organisation) => organisation.login === this.activeOrganisation) ?? this.organisations[0]
   }
 
+  /** the main items; the signed-in-only ones once the session is known to be signed in */
+  visibleItems(): NavItem[] {
+    return this.items.filter((item) => !item.signedInOnly || this.sessionStatus === 'signedIn')
+  }
+
   /** Reports the choice and closes the dropdown, which a CSS dropdown only does when it loses the focus. */
   chooseOrganisation(login: string, event: Event): void {
     this.organisationSelected.emit(login)
@@ -256,6 +263,7 @@ export class SideNav {
     {path: '/servers', label: 'Servers', icon: 'dns', cyId: 'nav-servers'},
     {path: '/projects', label: 'Projects', icon: 'folder', cyId: 'nav-projects'},
     {path: '/labels', label: 'Labels', icon: 'sell', cyId: 'nav-labels'},
+    {path: '/tokens', label: 'Tokens', icon: 'key', cyId: 'nav-tokens', signedInOnly: true},
   ]
 
   /** The licence and the source of the UI and the API (AGPL-3.0: whoever runs a modified version points these to their own source). */

@@ -8,6 +8,8 @@ export const tokensPageLeft = createAction('[TOKENS] PAGE-LEFT')
 export const tokensLoaded = createAction('[TOKENS] LOADED', props<{ tokens: IToken[] }>())
 export const createToken = createAction('[TOKENS] CREATE', props<{ organisation: string, name: string }>())
 export const tokenCreated = createAction('[TOKENS] CREATED', props<{ token: IToken, secret: string }>())
+/** The create request failed: the form can be used again. */
+export const createFailed = createAction('[TOKENS] CREATE-FAILED')
 /** The dialog with the secret was closed. */
 export const secretDismissed = createAction('[TOKENS] SECRET-DISMISSED')
 export const revokeToken = createAction('[TOKENS] REVOKE', props<{ id: number }>())

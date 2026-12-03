@@ -1,5 +1,6 @@
-import {createReducer} from "@ngrx/store";
+import {createReducer, on} from "@ngrx/store";
 import {IToken} from "../../core";
+import * as TokenActions from "./tokens.actions";
 
 export const FEATURE_TOKENS = 'tokens'
 
@@ -18,5 +19,14 @@ export const INITIAL_TOKENS_STATE: TokensState = {
   creating: false
 }
 
-// not implemented yet
-export const tokensReducer = createReducer(INITIAL_TOKENS_STATE)
+export const tokensReducer = createReducer(
+  INITIAL_TOKENS_STATE,
+  on(TokenActions.tokensLoaded, (state, {tokens}): TokensState => ({...state, tokens})),
+  on(TokenActions.createToken, (state): TokensState => ({...state, creating: true})),
+  on(TokenActions.tokenCreated, (state, {token, secret}): TokensState =>
+    ({...state, tokens: [token, ...state.tokens], createdSecret: secret, creating: false})),
+  on(TokenActions.createFailed, (state): TokensState => ({...state, creating: false})),
+  on(TokenActions.secretDismissed, TokenActions.tokensPageLeft, (state): TokensState => ({...state, createdSecret: null})),
+  on(TokenActions.tokenRevoked, (state, {id, revokedAt}): TokensState =>
+    ({...state, tokens: state.tokens.map((token) => token.id === id ? {...token, revokedAt} : token)}))
+)
