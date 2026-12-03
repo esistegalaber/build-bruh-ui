@@ -9,8 +9,8 @@
     "test": "ng test",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "api:update": "node scripts/api-contract.mjs update",
-    "api:check": "node scripts/api-contract.mjs check"
+    "api:generate": "openapi-typescript api/build-bruh-api.yaml -o src/app/core/api/build-bruh-api.ts",
+    "api:check": "npm run api:generate && git diff --exit-code -- src/app/core/api"
   },
   "private": true,
   "dependencies": {

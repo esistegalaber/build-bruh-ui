@@ -7,19 +7,22 @@ on:
     tags: [ "v*" ]
   pull_request:
     types: [ opened, synchronize, reopened ]
+  # By hand: gh workflow run build.yml -R esistegalaber/build-bruh-ui. On main it also publishes the images main and sha-<7> (#105)
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-# One run per ref at a time. On main, runs queue, so the main image always ends on the newest commit (a
-# pending run is replaced by a newer one, so a commit in between may get no image). On PRs, a new push
-# cancels the running one: its image would be replaced anyway.
+# One run per ref at a time. On main, runs queue, so a hand-started publish ends on the newest commit (a
+# pending run is replaced by a newer one). On PRs, a new push cancels the running one: only the newest
+# result counts.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Four jobs: the unit tests and the build run in parallel; SonarCloud starts as soon as the
-# unit tests have produced the coverage report; the Docker image job waits for both.
+# unit tests have produced the coverage report; the Docker image job waits for both, and runs only for
+# release tags and for runs started by hand on main.
 # Actions are pinned to full commit SHAs (a tag can be moved to other code); the comment names the version.
 # The Angular 22 CLI needs Node ^22.22.3, ^24.15 or >=26; builds and tests are verified on 26.
 jobs:
@@ -39,7 +42,7 @@ jobs:
       - name: Install
         run: npm ci --ignore-scripts
 
-      # The copy of the API contract must match build-bruh-api's main, and the generated types must match the copy
+      # The generated types must match the copy of the API contract (api/build-bruh-api.yaml); no network needed
       - name: API contract up to date
         run: npm run api:check
 
@@ -80,9 +83,10 @@ jobs:
     name: SonarCloud
     # needs the coverage report of the unit tests, but still runs when they failed. Not on release tags:
     # Sonar would show each one as a branch. Not for Dependabot: its runs get no Actions secrets
-    # (SONAR_TOKEN would be empty).
+    # (SONAR_TOKEN would be empty). Not while the repo is private: Sonar's free plan covers public projects only
+    # (#105), so the job is skipped, and runs again by itself once the repo is public.
     needs: unit
-    if: ${{ !cancelled() && !startsWith(github.ref, 'refs/tags/v') && github.actor != 'dependabot[bot]' }}
+    if: ${{ !cancelled() && !startsWith(github.ref, 'refs/tags/v') && github.actor != 'dependabot[bot]' && !github.event.repository.private }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -101,36 +105,34 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   # Builds, scans and smoke-tests the Docker image (#81), then publishes exactly that image to GHCR (#86).
+  # Only for release tags and for runs started by hand on main (#105); pushes and PRs build no image.
   # Runs after the unit tests and the build, so nothing is built or published when either fails; the push
   # is the last step, so only an image that passed Trivy and the smoke test is published.
   docker:
     name: Docker image
     needs: [ unit, build ]
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
-    env:
-      # Dependabot and fork PRs get a read-only token: their image is built and checked, but not published
-      CAN_PUBLISH: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      # Tags: pr-<N> on PRs; main and sha-<7> on main; X.Y.Z, X.Y and latest (flavor latest=auto: release
-      # tags that aren't pre-releases) on vX.Y.Z tags. Plus the OCI labels version, revision and created.
+      # Tags: X.Y.Z, X.Y and latest (flavor latest=auto: release tags that aren't pre-releases) on vX.Y.Z
+      # tags; main and sha-<7> on a run started by hand on main. Plus the OCI labels version, revision and created.
       - name: Image tags and labels
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ghcr.io/${{ github.repository }}
           tags: |
-            type=ref,event=pr
             type=raw,value=main,enable={{is_default_branch}}
             type=sha,prefix=sha-,enable={{is_default_branch}}
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
           # metadata-action takes the description from the GitHub repo's (empty) and the licence from its
-          # licence (on a PR still the one of main), which would overwrite the Dockerfile's
+          # licence, which would overwrite the Dockerfile's
           # labels; keep these two in step with it
           labels: |
             org.opencontainers.image.description=Build Bruh UI: the Angular app, served by nginx, with /api passed on to the API
@@ -209,14 +211,12 @@ jobs:
         run: docker logs ui || true
       # Publishes the image that was just tested (retagged, not rebuilt)
       - name: Log in to GHCR
-        if: env.CAN_PUBLISH == 'true'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Publish to GHCR
-        if: env.CAN_PUBLISH == 'true'
         env:
           TAGS: ${{ steps.meta.outputs.tags }}
         run: |
