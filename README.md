@@ -76,6 +76,13 @@ docker run -d --read-only --tmpfs /tmp -p 4200:8080 -e BUILDZ_API=<api host> bui
 - **Runs as non-root** (user `101`) on port `8080`, and works with a read-only root filesystem when `/tmp` is writable (`--tmpfs /tmp`).
 - **Headers:** a strict Content-Security-Policy (no inline scripts; inline styles are allowed for Angular's component styles), `nosniff`, `Referrer-Policy`, `X-Frame-Options` and `Permissions-Policy`. Text is gzipped; hashed files are cached for a year, `index.html` is always revalidated.
 
+### Local image from your own build
+
+For local development only: `local.Dockerfile` serves the app you built instead of building it from source, for your
+machine's architecture, with the same nginx setup. `npm run docker:local` builds the app and then the image, tagged
+`ghcr.io/esistegalaber/build-bruh-ui:local`; `local.Dockerfile.dockerignore` lets only `dist/` and `docker/` into its
+build context (the normal `.dockerignore` leaves out `dist/`).
+
 ## CI
 
 - **GitHub Actions** (`.github/workflows/build.yml`) runs on pushes to `main`, on pull requests and when started by hand (`gh workflow run build.yml -R esistegalaber/build-bruh-ui`). The unit tests (with coverage) and the production build run as parallel jobs. A third job runs a SonarCloud scan as soon as the unit tests are done, including their coverage (project `esistegalaber_build-bruh-ui`, configured in `sonar-project.properties`; needs the `SONAR_TOKEN` repository secret), but only while the repo is public. The `docker` job runs only for a release tag `vX.Y.Z` (without SonarCloud) and for a run started by hand on `main`: after the unit tests and the build, it builds the image, scans it with Trivy, smoke-tests it against a stub API and then publishes it to GHCR (see Docker). Pushes and PRs build no image. `ghcr-cleanup.yml` prunes old images weekly and by hand.
