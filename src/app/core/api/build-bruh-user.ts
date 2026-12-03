@@ -95,7 +95,7 @@ export interface components {
              * @example https://avatars.githubusercontent.com/u/583231
              */
             avatarUrl?: string | null;
-            /** @description The GitHub organisations the user belonged to at sign-in (at most 30), sorted by login ignoring case. Empty when there are none or GitHub's answer could not be read. Changes at GitHub show after the next sign-in. */
+            /** @description Starts with the user's own GitHub account, their Solo-Team, which only they can use. Then the GitHub organisations the user belonged to at sign-in (at most 30), sorted by login ignoring case. Only the Solo-Team when there are none or GitHub's answer could not be read. Changes at GitHub show after the next sign-in. */
             organisations: components["schemas"]["IOrganisation"][];
         };
         /** @description A GitHub organisation of the signed-in user. */

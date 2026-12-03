@@ -3,7 +3,7 @@
 openapi: 3.0.3
 info:
   title: Build Bruh user contract
-  version: 0.3.0
+  version: 0.3.1
   description: |-
     Who is signed in and the tokens of their Teams, for the Build Bruh UI. Not a public API: pipelines and the CLI
     use build-bruh-api.yaml.
@@ -182,9 +182,10 @@ components:
         organisations:
           type: array
           description: >-
-            The GitHub organisations the user belonged to at sign-in (at most 30), sorted by login ignoring case.
-            Empty when there are none or GitHub's answer could not be read. Changes at GitHub show after the next
-            sign-in.
+            Starts with the user's own GitHub account, their Solo-Team, which only they can use. Then the GitHub
+            organisations the user belonged to at sign-in (at most 30), sorted by login ignoring case. Only the
+            Solo-Team when there are none or GitHub's answer could not be read. Changes at GitHub show after the
+            next sign-in.
           items:
             $ref: '#/components/schemas/IOrganisation'
 
