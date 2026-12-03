@@ -79,9 +79,10 @@ jobs:
   sonarcloud:
     name: SonarCloud
     # needs the coverage report of the unit tests, but still runs when they failed. Not on release tags:
-    # Sonar would show each one as a branch.
+    # Sonar would show each one as a branch. Not for Dependabot: its runs get no Actions secrets
+    # (SONAR_TOKEN would be empty).
     needs: unit
-    if: ${{ !cancelled() && !startsWith(github.ref, 'refs/tags/v') }}
+    if: ${{ !cancelled() && !startsWith(github.ref, 'refs/tags/v') && github.actor != 'dependabot[bot]' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
