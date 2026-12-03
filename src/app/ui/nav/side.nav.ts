@@ -1,6 +1,6 @@
 import {ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, Output, viewChild} from "@angular/core";
 import {RouterModule} from "@angular/router";
-import {ISideNav} from "../../core";
+import {ISideNav, IUser, SessionStatus} from "../../core";
 import {Theme} from "../../core/theme.service";
 
 interface NavItem {
@@ -133,6 +133,11 @@ export class SideNav {
   sideNav!: ISideNav
   @Input()
   theme!: Theme
+  /** STUB (red commit): the session's status and user, as the store holds them */
+  @Input()
+  sessionStatus!: SessionStatus
+  @Input()
+  user!: IUser | null
   @Output()
   toggleLabels = new EventEmitter<void>()
   @Output()

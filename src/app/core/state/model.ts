@@ -205,3 +205,14 @@ export interface EditableBuildTemplate {
   labels: { [key: string]: string }
   buildNumber: number | null
 }
+
+// STUB (red commit): replaced by the type generated from api/build-bruh-user.yaml; not decided by the tests.
+export type IUser = { provider: 'github', login: string, name: string | null, avatarUrl: string | null }
+
+// STUB (red commit): the session slice's state, as decided in the task.
+export type SessionStatus = 'unknown' | 'signedIn' | 'signedOut'
+
+export interface SessionState {
+  status: SessionStatus
+  user: IUser | null
+}

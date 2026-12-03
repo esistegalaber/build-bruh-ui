@@ -1,4 +1,4 @@
-import {IBranch, IBuild, ILabelDefinition, IProject, IServer} from '../app/core'
+import {IBranch, IBuild, ILabelDefinition, IProject, IServer, IUser} from '../app/core'
 
 export function branch(id: number, name: string, projectId: number, active = true): IBranch {
   return {id, name, projectId, active}
@@ -49,4 +49,12 @@ export function someLabelDefinitions(): ILabelDefinition[] {
 /** A boolean label definition without display name or description. */
 export function aBooleanDefinition(key = 'released'): ILabelDefinition {
   return {key, appliesTo: ['BUILD', 'DEPLOYMENT'], type: 'BOOLEAN', allowedValues: [], valueStyles: {true: 'SUCCESS'}}
+}
+
+/** A signed-in user with every property present, as the API sends it. */
+export function aUser(overrides: Partial<IUser> = {}): IUser {
+  return {
+    provider: 'github', login: 'octocat', name: 'The Octocat', avatarUrl: 'https://avatars.githubusercontent.com/u/583231',
+    ...overrides
+  }
 }
