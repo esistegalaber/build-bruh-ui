@@ -1,4 +1,4 @@
-import {IBranch, IBuild, ILabelDefinition, IOrganisation, IProject, IServer, IUser} from '../app/core'
+import {IBranch, IBuild, ILabelDefinition, IOrganisation, IProject, IServer, IToken, IUser} from '../app/core'
 
 export function branch(id: number, name: string, projectId: number, active = true): IBranch {
   return {id, name, projectId, active}
@@ -61,6 +61,14 @@ export function aUser(overrides: Partial<IUser> = {}): IUser {
   return {
     provider: 'github', login: 'octocat', name: 'The Octocat', avatarUrl: 'https://avatars.githubusercontent.com/u/583231',
     organisations: [],
+    ...overrides
+  }
+}
+
+/** An active token of a Team, as the API sends it (without a secret). */
+export function aToken(overrides: Partial<IToken> = {}): IToken {
+  return {
+    id: 42, name: 'Jenkins', prefix: 'Zf3k9QpA', createdAt: '2026-12-03T12:00:00Z', createdBy: 'octocat', revokedAt: null,
     ...overrides
   }
 }
