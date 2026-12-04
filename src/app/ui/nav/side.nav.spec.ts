@@ -101,6 +101,37 @@ describe('SideNav', () => {
     expect(document.activeElement).toBe(byTestId('drawer-close'))
   })
 
+  describe('logo', () => {
+    const homeLink = () => el().querySelector('a[aria-label="Build Bruh home"]') as HTMLElement
+
+    // TC1
+    it('expanded, shows the logo SVG and the text Build Bruh in the home link, and no inventory_2 icon', async () => {
+      await render(true)
+      expect(homeLink(), 'the home link').toBeTruthy()
+      expect(homeLink().querySelector('svg'), 'the logo SVG').toBeTruthy()
+      expect(homeLink().textContent).not.toContain('inventory_2')
+      expect(homeLink().textContent).toContain('Build Bruh')
+    })
+
+    // TC2
+    it('collapsed, shows the logo SVG and no Build Bruh text in the home link', async () => {
+      await render(false)
+      expect(homeLink(), 'the home link').toBeTruthy()
+      expect(homeLink().querySelector('svg'), 'the logo SVG').toBeTruthy()
+      expect(homeLink().textContent).not.toContain('Build Bruh')
+      expect(homeLink().textContent).not.toContain('inventory_2')
+    })
+
+    // TC3
+    it('labels the home link Build Bruh home and hides the logo SVG from screen readers', async () => {
+      await render(true)
+      expect(homeLink().getAttribute('aria-label')).toBe('Build Bruh home')
+      const svg = homeLink().querySelector('svg')
+      expect(svg, 'the logo SVG').toBeTruthy()
+      expect(svg!.getAttribute('aria-hidden')).toBe('true')
+    })
+  })
+
   // TC5 (guard)
   it('keeps exactly the seven pages in the Main navigation, in order', async () => {
     await render(true)
