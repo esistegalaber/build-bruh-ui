@@ -2,6 +2,7 @@ import {ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, Out
 import {RouterModule} from "@angular/router";
 import {ISideNav, IOrganisation, IUser, SessionStatus} from "../../core";
 import {Theme} from "../../core/theme.service";
+import {Logo} from "../logo/logo";
 
 interface NavItem {
   path: string
@@ -12,16 +13,14 @@ interface NavItem {
   signedInOnly?: boolean
 }
 
-/** The app's sidebar: logo, main navigation, the signed-in user and their organisation switcher, or the Sign in link and the theme switch. Collapses to icons only; on phones it is the slide-out menu. */
+/** The app's sidebar: the Build Bruh logo (with its name when expanded), main navigation, the signed-in user and their organisation switcher, or the Sign in link and the theme switch. Collapses to icons only; on phones it is the slide-out menu. */
 @Component({
   selector: 'bz-sidenav',
   template: `
     <aside class="w-full min-h-full box-border bg-base-100 border-r border-base-300 flex flex-col gap-6 px-4 py-5">
       <div class="flex items-center gap-2.5" [class.flex-col]="!sideNav.text">
         <a routerLink="/home" class="flex items-center gap-2.5 min-w-0 text-base-content no-underline" aria-label="Build Bruh home">
-          <span class="size-9 shrink-0 rounded-[10px] bg-primary text-primary-content flex items-center justify-center">
-            <span class="material-icons text-[20px]" aria-hidden="true">inventory_2</span>
-          </span>
+          <bz-logo class="size-9 shrink-0"/>
           @if (sideNav.text) {
             <span class="font-display font-extrabold text-lg tracking-tight">Build Bruh</span>
           }
@@ -155,7 +154,7 @@ interface NavItem {
       </div>
     </aside>
   `,
-  imports: [RouterModule],
+  imports: [RouterModule, Logo],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SideNav {
