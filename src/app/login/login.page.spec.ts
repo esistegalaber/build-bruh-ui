@@ -40,4 +40,20 @@ describe('LoginPage', () => {
     expect(page.text(page.alert())).toBe("Sign-in didn't work. Please try again.")
     expect(page.githubLink()?.getAttribute('href')).toBe(GITHUB_START)
   })
+
+  // TC9 (task sign-in-and-team-header)
+  const EXPIRED = 'Your session has ended. Please sign in again.'
+
+  it('says that the session has ended on /login?expired, and still offers GitHub', async () => {
+    const page = await render('/login?expired')
+    expect(page.text(page.el)).toContain(EXPIRED)
+    expect(page.text(page.el)).not.toContain("Sign-in didn't work")
+    expect(page.githubLink()?.getAttribute('href')).toBe(GITHUB_START)
+  })
+
+  // TC9
+  it.each(['/login', '/login?error'])('does not say that the session has ended on %s', async (url) => {
+    const page = await render(url)
+    expect(page.text(page.el)).not.toContain('session has ended')
+  })
 })

@@ -31,12 +31,13 @@ describe('AppComponent', () => {
     return {fixture, dispatched, byTestId}
   }
 
-  it('loads the stats, projects, servers and label definitions on start', () => {
+  // TC6 (task sign-in-and-team-header): the loads wait for the session, see SessionEffects
+  it('dispatches none of the stats, projects, servers and label definitions loads on start', () => {
     const {dispatched} = render()
-    expect(dispatched).toHaveBeenCalledWith(loadBuildStats())
-    expect(dispatched).toHaveBeenCalledWith(CoreActions.loadProjects())
-    expect(dispatched).toHaveBeenCalledWith(CoreActions.loadServers())
-    expect(dispatched).toHaveBeenCalledWith(CoreActions.loadLabelDefinitions())
+    expect(dispatched).not.toHaveBeenCalledWith(loadBuildStats())
+    expect(dispatched).not.toHaveBeenCalledWith(CoreActions.loadProjects())
+    expect(dispatched).not.toHaveBeenCalledWith(CoreActions.loadServers())
+    expect(dispatched).not.toHaveBeenCalledWith(CoreActions.loadLabelDefinitions())
   })
 
   it('shows the side nav with the labels from the store', () => {

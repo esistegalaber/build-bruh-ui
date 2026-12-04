@@ -3,7 +3,7 @@ import {HttpClient, HttpErrorResponse} from "@angular/common/http";
 import {Actions, createEffect, ofType, ROOT_EFFECTS_INIT} from "@ngrx/effects";
 import {Action} from "@ngrx/store";
 import {Observable, of, switchMap} from "rxjs";
-import {catchError, map, tap} from "rxjs/operators";
+import {catchError, filter, map, tap} from "rxjs/operators";
 import {IUser} from "../model";
 import {organisationSwitched, sessionLoaded, signedOut} from "./session.actions";
 import {ACTIVE_ORGANISATION_KEY} from "./session.reducer";
@@ -24,6 +24,9 @@ export class SessionEffects {
         : of(signedOut(), backendErrorOccurred({errorResponse})))
     ))
   ))
+
+  /** Stub: loads the app-wide data (stats, projects, servers, label definitions) once the session is loaded. Not implemented yet. */
+  loadAppData$ = createEffect((): Observable<Action> => this.actions$.pipe(filter(() => false)))
 
   /** Remembers the active organisation in this browser. */
   rememberOrganisation$ = createEffect(() => this.actions$.pipe(
