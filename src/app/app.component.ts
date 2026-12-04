@@ -1,4 +1,4 @@
-import {afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, inject, Injector, OnInit, signal, viewChild} from '@angular/core';
+import {afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, inject, Injector, signal, viewChild} from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
 import {AsyncPipe} from '@angular/common';
 import {RouterModule} from '@angular/router';
@@ -7,11 +7,9 @@ import {alertState, theSideNavState} from './core/state/selectors';
 import {Buildz, selectActiveOrganisation, selectOrganisations, selectSessionStatus, selectSignedInUser} from './core';
 import {organisationSwitched} from './core/state/session/session.actions';
 import {clearAlert} from './core/state/alerts/alert.actions';
-import {loadBuildStats} from './core/state/stats/stats.state';
 import {toggleSideNavState} from './core/state/nav/nav.actions';
 import {SideNav} from './ui/nav/side.nav';
 import {AlertPanel} from './ui/alert.panel';
-import * as CoreActions from './core/actions';
 import {Theme, ThemeService} from './core/theme.service';
 
 /** Below this width the side nav becomes a slide-out menu behind a top bar (Tailwind's md breakpoint). */
@@ -61,7 +59,7 @@ export const PHONE_QUERY = '(width < 48rem)'
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [AsyncPipe, SideNav, AlertPanel, RouterModule]
 })
-export class AppComponent implements OnInit {
+export class AppComponent {
   private store = inject<Store<Buildz>>(Store);
   private injector = inject(Injector);
   protected themeService = inject(ThemeService);
@@ -86,7 +84,6 @@ export class AppComponent implements OnInit {
   private readonly menu = viewChild.required<{ nativeElement: HTMLElement }>('menu')
 
   constructor() {
-    this.store.dispatch(loadBuildStats())
     const query = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(PHONE_QUERY) : null
     if (query) {
       this.isPhone.set(query.matches)
@@ -97,12 +94,6 @@ export class AppComponent implements OnInit {
       query.addEventListener('change', onChange)
       inject(DestroyRef).onDestroy(() => query.removeEventListener('change', onChange))
     }
-  }
-
-  ngOnInit(): void {
-    this.store.dispatch(CoreActions.loadProjects())
-    this.store.dispatch(CoreActions.loadServers())
-    this.store.dispatch(CoreActions.loadLabelDefinitions())
   }
 
   openMenu(): void {

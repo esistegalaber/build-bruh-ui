@@ -10,7 +10,7 @@ Built with Angular 22, NgRx 22, TypeScript 6, Tailwind CSS 4 and daisyUI 5.
 
 - **Node 26** (the Angular 22 CLI also accepts ^22.22.3 and ^24.15; builds and tests are verified on 26). `.nvmrc` pins it, so `nvm use` picks it.
 - **Docker**, to build the production image
-- To use the app: the Build Bruh API on port 8080
+- To use the app: the Build Bruh API on port 8080, with its GitHub OAuth app configured: every page except the login page needs a GitHub sign-in (see "Sign in with GitHub" in the API's README)
 
 ## Getting started
 
@@ -18,6 +18,8 @@ Built with Angular 22, NgRx 22, TypeScript 6, Tailwind CSS 4 and daisyUI 5.
 npm ci
 npm start     # dev server on http://localhost:4200, proxies /api to http://localhost:8080
 ```
+
+Every page except `/login` needs a signed-in user, so the API needs its GitHub OAuth app configured (see "Sign in with GitHub" in the [API's README](https://github.com/esistegalaber/build-bruh-api#readme)); without it you can't get past the login page.
 
 `npm run start-iso` starts the dev server without the API proxy.
 
