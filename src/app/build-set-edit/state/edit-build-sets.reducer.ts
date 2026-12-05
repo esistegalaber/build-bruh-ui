@@ -66,7 +66,9 @@ export const editBuildSetReducer = createReducer(
       buildTemplates: state.theTemplate.buildTemplates.map((template) => template.project !== buildTemplate.project.name ? template : {
         ...template,
         branch: buildTemplate.branch?.name || null,
-        buildNumber: buildTemplate.buildNumber
+        buildNumber: buildTemplate.buildNumber,
+        // an emptied filter clears the stored data; a template that has none stays without
+        data: buildTemplate.data ?? (template.data ? {} : undefined)
       })
     }
     return {...state, theTemplate};

@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, input, output, signal} from "@angular/core";
+import {ChangeDetectionStrategy, Component, computed, effect, input, output, signal} from "@angular/core";
 import {EditableBuildTemplate, IProject} from "../../core";
 import {BuildTemplateForm} from "./build-template.form";
 
@@ -39,7 +39,8 @@ type Show = 'all' | 'included' | 'excluded'
         <bb-build-template-form [template]="template"
                                 (projectAdded)="projectAdded.emit($event)"
                                 (projectRemoved)="projectRemoved.emit($event)"
-                                (templateUpdated)="templateUpdated.emit($event)"></bb-build-template-form>
+                                (templateUpdated)="templateUpdated.emit($event)"
+                                (dataInvalid)="setDataInvalid(template.project.name, $event)"></bb-build-template-form>
       } @empty {
         <p class="border-t border-base-300 px-5 py-8 text-center text-base-content/70" data-testid="projects-none">No project matches.</p>
       }
@@ -53,6 +54,8 @@ export class BuildTemplateList {
   readonly projectAdded = output<IProject>()
   readonly projectRemoved = output<IProject>()
   readonly templateUpdated = output<EditableBuildTemplate>()
+  /** Whether any shown project has a data filter that is no JSON object. */
+  readonly dataInvalid = output<boolean>()
 
   readonly showOptions: { value: Show, label: string }[] = [
     {value: 'all', label: 'All'},
@@ -61,6 +64,25 @@ export class BuildTemplateList {
   ]
   readonly query = signal('')
   readonly show = signal<Show>('all')
+
+  /** The projects whose data filter is no JSON object, as their rows report it (a row that is shown again reports anew). */
+  private readonly invalidProjects = signal<ReadonlySet<string>>(new Set())
+  private readonly anyInvalid = computed(() => this.visibleTemplates().some((t) => this.invalidProjects().has(t.project.name)))
+  private readonly reportInvalid = effect(() => this.dataInvalid.emit(this.anyInvalid()))
+
+  setDataInvalid(project: string, invalid: boolean): void {
+    if (this.invalidProjects().has(project) !== invalid) {
+      this.invalidProjects.update((names) => {
+        const next = new Set(names)
+        if (invalid) {
+          next.add(project)
+        } else {
+          next.delete(project)
+        }
+        return next
+      })
+    }
+  }
 
   readonly includedCount = computed(() => this.templates().filter((t) => t.projectSelected).length)
   readonly visibleTemplates = computed(() => {

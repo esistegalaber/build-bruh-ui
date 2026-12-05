@@ -25,7 +25,7 @@ import {EditableBuildSetTemplate} from '../../core'
               <span class="material-icons text-[18px]" aria-hidden="true">content_copy</span>Clone
             </a>
           }
-          <button type="submit" class="btn btn-primary" [disabled]="nameForm().invalid()" data-testid="build-set-save">
+          <button type="submit" class="btn btn-primary" [disabled]="nameForm().invalid() || blocked()" data-testid="build-set-save">
             <span class="material-icons text-[18px]" aria-hidden="true">check</span>Save build set
           </button>
         </div>
@@ -50,12 +50,18 @@ export class BuildSetNameForm {
   readonly savedName = input<string | null>(null)
   /** True for a copy of another build set that isn't saved yet. */
   readonly cloned = input(false)
+  /** True while a project's data filter is no JSON object: nothing can be saved then. */
+  readonly blocked = input(false)
   readonly save = output<EditableBuildSetTemplate>()
 
   private readonly nameFromStore = computed(() => this.editableTemplate().name)
   /** the typed name: starts over only when the store's name changes */
   readonly name = linkedSignal(() => this.nameFromStore())
   readonly nameForm = form(this.name, (name) => required(name), {
-    submission: {action: async () => this.save.emit({...this.editableTemplate(), name: this.name()})}
+    submission: {action: async () => {
+      if (!this.blocked()) {
+        this.save.emit({...this.editableTemplate(), name: this.name()})
+      }
+    }}
   })
 }

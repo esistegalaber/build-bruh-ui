@@ -21,6 +21,20 @@ describe('BuildSetNameForm', () => {
     await fixture.whenStable()
   }
 
+  it('disables Save, and saves nothing, while it is blocked', async () => {
+    await render('main', 'main')
+    fixture.componentRef.setInput('blocked', true)
+    await fixture.whenStable()
+    const save = byTestId('build-set-save') as HTMLButtonElement
+    expect(save.disabled).toBe(true)
+    ;(fixture.nativeElement.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'))
+    await fixture.whenStable()
+    expect(saved).toHaveLength(0)
+    fixture.componentRef.setInput('blocked', false)
+    await fixture.whenStable()
+    expect(save.disabled).toBe(false)
+  })
+
   async function typeName(value: string) {
     const input = byTestId('build-set-name-input') as HTMLInputElement
     input.value = value

@@ -1,11 +1,16 @@
-import {ChangeDetectionStrategy, Component, input, output} from '@angular/core'
+import {ChangeDetectionStrategy, Component, computed, input, output} from '@angular/core'
 import {debounce, form, FormField, FormRoot, min} from '@angular/forms/signals'
 import {IBuildSearchParams, ISearchData} from '../../core'
 import {storeDraft, TYPING_PAUSE_MS} from '../../ui/forms/store-draft'
+import {jsonObjectRule, parseData, JsonObject, TypedData} from '../../ui/forms/json-data'
+
+/** What the form edits, flat: the search with its `data` filter as the text typed into the field. */
+type SearchFields = Omit<IBuildSearchParams, 'data'> & { dataText: string }
 
 /**
  * The filters of the builds search. A Signal Form on top of the store's search: it never changes its input,
  * it works on its own copy (`model`), which starts over whenever the store sends a new search.
+ * The data filter is JSON text; the search only changes (and only submits) while the text is empty or a JSON object.
  */
 @Component({
   selector: 'bb-build-search-form',
@@ -47,12 +52,22 @@ import {storeDraft, TYPING_PAUSE_MS} from '../../ui/forms/store-draft'
           </label>
         </div>
 
+        <div class="flex flex-col gap-1">
+          <label class="flex flex-col gap-1 text-xs font-semibold text-base-content/70">Data filter (JSON)
+            <textarea rows="2" class="textarea textarea-sm w-full font-mono" placeholder='{"qa": "passed"}'
+                      data-testid="data-filter-input" [formField]="searchForm.dataText"></textarea>
+          </label>
+          @if (dataError(); as message) {
+            <p class="text-xs text-error" role="alert" data-testid="data-filter-error">{{ message }}</p>
+          }
+        </div>
+
         <div class="flex flex-wrap items-end gap-3">
           <div class="ms-auto flex gap-2">
             <button type="button" class="btn btn-sm btn-ghost" (click)="reset()" data-testid="search-reset">
               <span class="material-icons text-[18px]" aria-hidden="true">restart_alt</span>Reset
             </button>
-            <button type="submit" class="btn btn-sm btn-primary" data-testid="search-reload">
+            <button type="submit" class="btn btn-sm btn-primary" data-testid="search-reload" [disabled]="searchForm().invalid()">
               <span class="material-icons text-[18px]" aria-hidden="true">refresh</span>Reload
             </button>
           </div>
@@ -72,9 +87,16 @@ export class BuildSearchForm {
   readonly pageSizes = [10, 25, 50]
 
   /** The search being edited: starts over from the store's search, and every change goes out as a new search. */
-  private readonly draft = storeDraft(() => this.theSearch(), (search) => this.updateSearch.emit(search))
+  private readonly typedData = new TypedData()
+  private readonly fieldsFromStore = computed((): SearchFields => {
+    const {data, ...search} = this.theSearch()
+    return {...search, dataText: this.typedData.textFor(data)}
+  })
+  private readonly draft = storeDraft(() => this.fieldsFromStore(), (fields) => this.report(fields))
   readonly model = this.draft.model
+  readonly dataError = computed(() => this.searchForm.dataText().errors()[0]?.message)
   readonly searchForm = form(this.model, (search) => {
+    jsonObjectRule(search.dataText)
     // a number typed quickly starts one search, not one per keystroke
     debounce(search.minBuildNumber, TYPING_PAUSE_MS)
     debounce(search.maxBuildNumber, TYPING_PAUSE_MS)
@@ -86,9 +108,22 @@ export class BuildSearchForm {
     submission: {action: async () => this.draft.send(this.model())}
   })
 
+  /** Reports the search, unless the data filter text is no JSON object: the user is still typing it. */
+  private report(fields: SearchFields): void {
+    this.typedData.typed(fields.dataText, this.theSearch().data)
+    const parsed = parseData(fields.dataText)
+    if (parsed.ok) {
+      const {dataText, ...search} = fields
+      this.updateSearch.emit(parsed.data ? {...search, data: parsed.data as JsonObject} : search)
+    }
+  }
+
   reset(): void {
     // drop a number still waiting for typing to pause, or it would come back after the reset
     this.searchForm().reset()
+    // text that isn't JSON never reached the store, so its reset wouldn't clear it
+    this.typedData.forget()
+    this.model.set(this.fieldsFromStore())
     this.resetSearch.emit()
   }
 
