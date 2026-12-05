@@ -55,7 +55,7 @@ export interface paths {
         put?: never;
         /**
          * Merge data into a build
-         * @description Merges the JSON object sent into the `data` of an existing build, e.g. once it has passed further testing: keys sent overwrite, nested objects merge, other keys stay. Returns the build.
+         * @description Merges the JSON object sent into the `data` of an existing build, e.g. once it has passed further testing: keys sent overwrite, nested objects merge, other keys stay. A `null` sent is stored as `null` (it does not delete the key); an array or a value of another type replaces what was there. The merged `data` may take at most 64 KiB of JSON; more is refused with `400` and nothing changes. Returns the build. A merge that loses to a concurrent change of the same build is refused with `409` and stores nothing.
          */
         post: operations["mergeBuildData"];
         delete?: never;
@@ -440,7 +440,7 @@ export interface paths {
         put?: never;
         /**
          * Merge data into all builds of a deployment
-         * @description Merges the JSON object sent into the `data` of every build of the deployment, e.g. `qa: passed` after tests ran against it: keys sent overwrite, nested objects merge, other keys stay. Returns the deployment.
+         * @description Merges the JSON object sent into the `data` of every build of the deployment, e.g. `qa: passed` after tests ran against it: keys sent overwrite, nested objects merge, other keys stay. A `null` sent is stored as `null` (it does not delete the key); an array or a value of another type replaces what was there. The deployment's own `data` is unchanged. If the merged `data` of any build would take more than 64 KiB of JSON, the answer is `400` and no build changes. A merge that loses to a concurrent change of one of the builds is refused with `409` and stores nothing. Returns the deployment with its merged builds.
          */
         post: operations["mergeDataToDeployedBuilds"];
         delete?: never;
@@ -565,7 +565,7 @@ export interface components {
              */
             maxBuildNumber?: number;
             /**
-             * @description Only builds whose `data` contains all of this, at any depth
+             * @description Only builds whose `data` contains all of this, at any depth, with exact values (case-sensitive strings, types count; an array matches when the build's array contains its elements). Missing, `null` or `{}` filters nothing
              * @example {
              *       "qa": "passed"
              *     }
@@ -790,7 +790,7 @@ export interface components {
              */
             buildNumber?: number;
             /**
-             * @description The selected build's `data` must contain all of this, at any depth. At most 64 KiB of serialized JSON.
+             * @description The selected build's `data` must contain all of this, at any depth, with exact values (case-sensitive strings, types count; an array matches when the build's array contains its elements). At most 64 KiB of serialized JSON.
              * @example {
              *       "qa": "passed"
              *     }
@@ -931,7 +931,7 @@ export interface components {
              * @example not-found
              * @enum {string}
              */
-            key?: "not-found" | "invalid-request" | "unauthorized";
+            key?: "not-found" | "invalid-request" | "unauthorized" | "conflict";
             /**
              * @description Generic description of the error key
              * @example No such data
@@ -970,6 +970,15 @@ export interface components {
         };
         /** @description The request was invalid (key `invalid-request`). */
         InvalidRequest: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["IExceptionInfo"];
+            };
+        };
+        /** @description The data was changed at the same time by another request, so this change was refused and nothing was written (key `conflict`). Read the data again and retry. */
+        Conflict: {
             headers: {
                 [name: string]: unknown;
             };
@@ -1040,6 +1049,7 @@ export interface operations {
             };
             400: components["responses"]["InvalidRequest"];
             401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
         };
     };
     getBuild: {
@@ -1109,8 +1119,10 @@ export interface operations {
                     "application/json": components["schemas"]["IBuild"];
                 };
             };
+            400: components["responses"]["InvalidRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     searchBuilds: {
@@ -1136,6 +1148,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
         };
     };
     currentBuildNumber: {
@@ -1193,6 +1206,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
         };
     };
     setBuildNumber: {
@@ -1218,6 +1232,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
         };
     };
     listServers: {
@@ -1265,6 +1280,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     listProjects: {
@@ -1314,6 +1330,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     deactivateProject: {
@@ -1342,6 +1359,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     activateBranch: {
@@ -1370,6 +1388,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     deactivateBranch: {
@@ -1398,6 +1417,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     getStats: {
@@ -1487,6 +1507,7 @@ export interface operations {
             };
             400: components["responses"]["InvalidRequest"];
             401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
         };
     };
     listBuildSetNames: {
@@ -1561,6 +1582,7 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
         };
     };
     resolveBuildSet: {
@@ -1614,6 +1636,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
         };
     };
     createDeployment: {
@@ -1640,6 +1663,7 @@ export interface operations {
             };
             400: components["responses"]["InvalidRequest"];
             401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
         };
     };
     currentDeployment: {
@@ -1709,8 +1733,10 @@ export interface operations {
                     "application/json": components["schemas"]["IDeployment"];
                 };
             };
+            400: components["responses"]["InvalidRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     searchDeployments: {
@@ -1736,6 +1762,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
         };
     };
 }
