@@ -460,7 +460,7 @@ export interface paths {
         put?: never;
         /**
          * Search deployments
-         * @description Pages through deployments, optionally of one server. Defaults: page 0, 10 per page, newest first.
+         * @description Pages through deployments, optionally of one server and of those whose own `data` contains the given `data`: contains, at any depth, exact values (case-sensitive strings, types count; an array matches when the deployment's array contains its elements). Defaults: page 0, 10 per page, newest first.
          */
         post: operations["searchDeployments"];
         delete?: never;
@@ -882,7 +882,7 @@ export interface components {
              */
             serverName?: string;
             /**
-             * @description Only deployments whose `data` contains all of this, at any depth
+             * @description Only deployments whose own `data` contains all of this, at any depth, with exact values (case-sensitive strings, types count; an array matches when the deployment's array contains its elements). Missing, `null` or `{}` filters nothing
              * @example {
              *       "triggered-by": "release-pipeline"
              *     }
