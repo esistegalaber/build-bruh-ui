@@ -17,8 +17,10 @@ export function someProjects(): IProject[] {
   ]
 }
 
-export function build(id: number, projectName: string, branchName: string, buildNumber: number): IBuild {
-  return {id, project: projectName, branch: branchName, buildNumber, data: {}}
+/** A build as the API sends it; `data` is any JSON object, empty by default. */
+export function build(id: number, projectName: string, branchName: string, buildNumber: number,
+                      data: IBuild['data'] = {}): IBuild {
+  return {id, project: projectName, branch: branchName, buildNumber, data}
 }
 
 export function someServers(): IServer[] {

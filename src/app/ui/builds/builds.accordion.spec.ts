@@ -1,6 +1,7 @@
 import {TestBed} from '@angular/core/testing'
 import {BuildsAccordion} from './builds.accordion'
 import {IBuild} from '../../core'
+import {build} from '../../../testing/data'
 
 /**
  * A build as the list gets it. `labels` is what the API sent before the data contract: a row must not show it,
@@ -69,5 +70,31 @@ describe('BuildsAccordion', () => {
     expect(el.querySelector('bb-label-chip'), 'a bb-label-chip').toBeNull()
     expect(el.querySelector('[data-testid=label-link]'), 'a label link').toBeNull()
     expect(rows()[0].querySelector('.collapse-content')?.textContent).not.toContain('integration-test')
+  })
+
+  describe('data', () => {
+    const data = {
+      revision: 'e6859b79b73630f6250f569a',
+      tests: {integration: {status: 'ok', suites: [{name: 'unit', passed: 12}, {name: 'e2e', passed: 3}]}},
+      tags: ['nightly', 'release']
+    }
+
+    // show-data TC1
+    it('shows the data of an expanded build as pretty-printed JSON', async () => {
+      const {rows, expand} = await render([build(10, 'backend', 'main', 10, data)])
+      await expand(10)
+      const shown = rows()[0].querySelector('[data-testid=build-data]')
+      expect(shown, 'the build data').toBeTruthy()
+      expect(shown?.textContent).toBe(JSON.stringify(data, null, 2))
+      expect(rows()[0].textContent).not.toContain('No data')
+    })
+
+    // show-data TC2
+    it('says "No data" for a build with empty data, instead of an empty block', async () => {
+      const {rows, expand} = await render([build(10, 'backend', 'main', 10, {})])
+      await expand(10)
+      expect(rows()[0].querySelector('.collapse-content')?.textContent).toContain('No data')
+      expect(rows()[0].querySelector('[data-testid=build-data]')).toBeNull()
+    })
   })
 })
