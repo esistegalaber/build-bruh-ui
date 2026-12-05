@@ -60,6 +60,31 @@ describe('EditBuildSetPage', () => {
     expect(dispatched).toHaveBeenCalledWith(EditActions.saveWith({name: 'main'}))
   })
 
+  // filter-by-data TC6: the other half is in build-template.form.spec
+  it('blocks Save while the data of a project is no JSON object, and allows it again once it is', async () => {
+    const {fixture, byTestId, dispatched} = await render({id: 1, name: 'main', buildTemplates: []})
+    const field = byTestId('build-template-backend').querySelector('[data-testid=template-data]') as HTMLTextAreaElement
+    expect(field, 'the data filter field of backend').not.toBeNull()
+    const save = byTestId('build-set-save') as HTMLButtonElement
+    const typeData = async (text: string) => {
+      field.value = text
+      field.dispatchEvent(new Event('input'))
+      field.dispatchEvent(new Event('change'))
+      field.dispatchEvent(new Event('blur'))
+      await fixture.whenStable()
+    }
+    expect(save.disabled).toBe(false)
+
+    await typeData('{')
+    expect(save.disabled).toBe(true)
+    save.click()
+    await fixture.whenStable()
+    expect(dispatched).not.toHaveBeenCalledWith(expect.objectContaining({type: EditActions.saveWith.type}))
+
+    await typeData('{"qa":"passed"}')
+    expect(save.disabled).toBe(false)
+  })
+
   it('reports a changed project', async () => {
     const {fixture, byTestId, dispatched} = await render({id: 1, name: 'main', buildTemplates: []})
     const number = byTestId('build-template-backend').querySelector('[data-testid=template-build-number]') as HTMLInputElement

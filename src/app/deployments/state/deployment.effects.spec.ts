@@ -27,6 +27,21 @@ describe('DeploymentEffects', () => {
     http.verify()
   })
 
+  // filter-by-data TC5
+  it('sends the data of the search in the request body', () => {
+    const withData = {...search, data: {qa: 'passed', env: {name: 'staging'}}}
+    const {effects, actions$, http, store} = setUp()
+    store.overrideSelector(theDeploymentSearch, withData)
+    store.refreshState()
+    const emitted = collect(effects.deploymentSearch$)
+    actions$.next(DeploymentActions.doDeploymentsSearch())
+    const req = http.expectOne({method: 'POST', url: '/api/v1/deployments/search'})
+    expect(req.request.body.data).toEqual({qa: 'passed', env: {name: 'staging'}})
+    req.flush(result)
+    expect(emitted).toEqual([DeploymentActions.deploymentsSearchLoaded({result})])
+    http.verify()
+  })
+
   it('reports a failed search', () => {
     const {effects, actions$, http} = setUp()
     const emitted = collect(effects.deploymentSearch$)

@@ -216,4 +216,49 @@ describe('BuildSearchForm', () => {
       expect(Object.keys(search), 'the keys of the search').not.toContain('labels')
     }
   })
+
+  // filter-by-data TC1, TC2 and TC3
+  describe('data filter', () => {
+    const dataField = () => {
+      const field = byTestId<HTMLTextAreaElement>('data-filter-input')
+      expect(field, 'the data filter field').not.toBeNull()
+      expect(fixture.nativeElement.textContent, 'the field\'s label').toContain('Data filter (JSON)')
+      return field
+    }
+
+    async function typeData(text: string) {
+      const field = dataField()
+      field.value = text
+      field.dispatchEvent(new Event('input'))
+      await fixture.whenStable()
+    }
+
+    it('searches with the JSON object typed into the data filter as data', async () => {
+      await render()
+      await typeData('{"qa":"passed"}')
+      byTestId('search-reload').click()
+      await fixture.whenStable()
+      expect(updates.at(-1)).toMatchObject({data: {qa: 'passed'}})
+    })
+
+    it.each(['{', '[]', '"x"', '1'])('shows an error and disables submit for the data filter %s', async (text) => {
+      await render()
+      await typeData(text)
+      expect(byTestId('data-filter-error')?.textContent?.trim(), 'the error message').toBeTruthy()
+      expect(byTestId<HTMLButtonElement>('search-reload').disabled).toBe(true)
+      byTestId('search-reload').click()
+      await fixture.whenStable()
+      expect(updates).toHaveLength(0)
+    })
+
+    it('searches without data when the data filter is emptied', async () => {
+      await render({data: {qa: 'passed'}})
+      await typeData('')
+      byTestId('search-reload').click()
+      await fixture.whenStable()
+      expect(byTestId('data-filter-error')).toBeNull()
+      expect(updates.length).toBeGreaterThan(0)
+      expect(updates.at(-1)!.data).toBeUndefined()
+    })
+  })
 })

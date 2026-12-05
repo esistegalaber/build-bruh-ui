@@ -176,6 +176,8 @@ export interface EditableBuildTemplate {
   projectSelected: boolean
   branch: IBranch | null
   buildNumber: number | null
+  /** the JSON filter of the template's data; none or `{}` when empty */
+  data?: IBuildTemplate['data']
 }
 
 /** The signed-in user, from the user contract (api/build-bruh-user.yaml): the API sends every property, `name` and `avatarUrl` may be `null`. */

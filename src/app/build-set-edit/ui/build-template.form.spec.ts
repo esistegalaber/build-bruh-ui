@@ -29,7 +29,7 @@ describe('BuildTemplateForm', () => {
   }
 
   /** like a browser: input while typing or choosing, change and blur when done */
-  async function change(element: HTMLInputElement | HTMLSelectElement, value: string) {
+  async function change(element: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement, value: string) {
     element.value = value
     element.dispatchEvent(new Event('input'))
     element.dispatchEvent(new Event('change'))
@@ -79,6 +79,40 @@ describe('BuildTemplateForm', () => {
     expect(updated).toHaveLength(1)
     expect(updated.at(-1)).toMatchObject({branch: {name: 'next'}})
     expect(fixture.componentInstance.template().branch?.name).toBe('main')
+  })
+
+  describe('data filter', () => {
+    const dataField = () => {
+      const field = byTestId<HTMLTextAreaElement>('template-data')
+      expect(field, 'the data filter field').not.toBeNull()
+      return field
+    }
+
+    // filter-by-data TC6
+    it('shows the stored data as indented JSON, and nothing for empty data', async () => {
+      const data = {qa: 'passed', nested: {a: 1}}
+      await render({data})
+      expect(dataField().value).toBe(JSON.stringify(data, null, 2))
+      fixture.componentRef.setInput('template', rowWith({data: {}}))
+      await fixture.whenStable()
+      expect(dataField().value).toBe('')
+    })
+
+    // filter-by-data TC6
+    it('reports the parsed object when the field is edited to valid JSON', async () => {
+      await render({data: {env: 'old'}})
+      await change(dataField(), '{"qa":"passed"}')
+      expect(byTestId('template-data-error')).toBeNull()
+      expect(updated.length).toBeGreaterThan(0)
+      expect(updated.at(-1)!.data).toEqual({qa: 'passed'})
+    })
+
+    // filter-by-data TC6 (blocking Save is checked on the page, edit-build-set.page.spec)
+    it.each(['{', '[]', '"x"', '1'])('shows an error for the data %s, which is no JSON object', async (text) => {
+      await render({data: {env: 'old'}})
+      await change(dataField(), text)
+      expect(byTestId('template-data-error')?.textContent?.trim(), 'the error message').toBeTruthy()
+    })
   })
 
   // data-contract-copy TC4

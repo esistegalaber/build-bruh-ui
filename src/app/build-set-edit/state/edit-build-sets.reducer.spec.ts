@@ -64,6 +64,26 @@ describe('editBuildSetReducer', () => {
     expect(state.theTemplate.buildTemplates[0].branch).toBe('main')
   })
 
+  // filter-by-data TC7
+  it('keeps the data of each template when a build set is saved, with the edited data of the updated one', () => {
+    const state = deepFreeze(structuredClone({
+      ...INITIAL_STATE, theTemplate: {
+        id: 1, name: 'main', buildTemplates: [
+          {id: 1, project: 'backend', branch: 'main', buildNumber: null, data: {env: 'old'}},
+          {id: 2, project: 'frontend', branch: 'main', buildNumber: null, data: {qa: 'passed'}}
+        ]
+      } as IBuildSetTemplate
+    }))
+    const buildTemplate = {project: backend, projectSelected: true, branch: backend.branches[0], buildNumber: null, data: {qa: 'passed', nested: {a: 1}}}
+    const next = editBuildSetReducer(state, EditActions.buildTemplateUpdated({buildTemplate}))
+    const saved = editBuildSetReducer(next, EditActions.saveWith({name: 'main'})).theTemplate
+    expect(saved.buildTemplates.map((bt) => [bt.project, bt.data])).toEqual([
+      ['backend', {qa: 'passed', nested: {a: 1}}],
+      ['frontend', {qa: 'passed'}]
+    ])
+    expect(state.theTemplate.buildTemplates[0].data).toEqual({env: 'old'})
+  })
+
   it('clears the branch when none is chosen, and ignores projects that are not in the template', () => {
     const state = withMain()
     const noBranch = {project: backend, projectSelected: true, branch: null, buildNumber: null}
