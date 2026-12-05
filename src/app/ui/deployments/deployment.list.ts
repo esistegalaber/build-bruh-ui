@@ -6,11 +6,13 @@ import {BuildsAccordion} from '../builds/builds.accordion'
 interface DeploymentRow {
   deployment: IDeployment
   nickName: string | null
+  hasData: boolean
+  json: string
 }
 
 /**
  * One row per deployment: server (and nickname), when (relative and exact) and how many builds.
- * A row expands to list its builds, so even a deployment of many builds stays one line until opened.
+ * A row expands to show its data as JSON and list its builds, so even a deployment of many builds stays one line until opened.
  */
 @Component({
   selector: 'bb-deployment-list',
@@ -39,6 +41,12 @@ interface DeploymentRow {
           </span>
         </div>
         <div class="collapse-content">
+          <p class="mb-1 text-sm font-medium text-base-content/70">Data</p>
+          @if (row.hasData) {
+            <pre class="mb-3 p-3 max-h-80 overflow-auto rounded-box bg-base-200 text-xs" data-testid="deployment-data"><code>{{ row.json }}</code></pre>
+          } @else {
+            <p class="mb-3 text-sm text-base-content/70">No data</p>
+          }
           <div class="overflow-hidden rounded-box border border-base-300">
             <bb-builds-accordion [builds]="row.deployment.builds"></bb-builds-accordion>
           </div>
@@ -55,6 +63,8 @@ export class DeploymentList {
 
   readonly rows = computed((): DeploymentRow[] => this.deployments().map((deployment) => ({
     deployment,
-    nickName: this.servers().find((s) => s.name === deployment.serverName)?.nickName ?? null
+    nickName: this.servers().find((s) => s.name === deployment.serverName)?.nickName ?? null,
+    hasData: Object.keys(deployment.data ?? {}).length > 0,
+    json: JSON.stringify(deployment.data, null, 2)
   })))
 }

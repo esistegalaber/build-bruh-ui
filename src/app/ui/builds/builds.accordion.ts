@@ -3,7 +3,7 @@ import {IBuild} from '../../core'
 
 /**
  * A list of builds, one row each: project, branch and build number.
- * A row expands to show its details. Used on the builds page, in build sets, the edit page and deployments.
+ * A row expands to show its details, including its data as JSON. Used on the builds page, in build sets, the edit page and deployments.
  */
 @Component({
   selector: 'bb-builds-accordion',
@@ -29,6 +29,12 @@ import {IBuild} from '../../core'
             <dt class="pt-2 sm:pb-2 text-base-content/70">Build Bruh ID</dt>
             <dd class="pb-2 sm:pt-2 font-mono">{{ build.id }}</dd>
           </dl>
+          <p class="mt-3 mb-1 text-sm font-medium text-base-content/70">Data</p>
+          @if (hasData(build)) {
+            <pre class="p-3 max-h-80 overflow-auto rounded-box bg-base-200 text-xs" data-testid="build-data"><code>{{ json(build) }}</code></pre>
+          } @else {
+            <p class="text-sm text-base-content/70">No data</p>
+          }
         </div>
       </div>
     }
@@ -38,4 +44,12 @@ import {IBuild} from '../../core'
 export class BuildsAccordion {
   @Input()
   builds: IBuild[] = []
+
+  hasData(build: IBuild): boolean {
+    return Object.keys(build.data ?? {}).length > 0
+  }
+
+  json(build: IBuild): string {
+    return JSON.stringify(build.data, null, 2)
+  }
 }
