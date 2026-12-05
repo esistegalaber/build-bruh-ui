@@ -1,6 +1,6 @@
 import {ChangeDetectionStrategy, Component, inject} from "@angular/core";
 import {select, Store} from "@ngrx/store";
-import {Buildz, IBuildSearchParams, theLabelDefinitions} from "../core";
+import {Buildz, IBuildSearchParams} from "../core";
 import * as SearchActions from "./state/builds.actions";
 import {searchData, theBuilds, theBuildSearchPaginationParams, theBuildSearchParams} from "./state/builds.selectors";
 import {CommonModule} from "@angular/common";
@@ -32,7 +32,7 @@ import {EmptyState} from '../ui/empty-state'
           <span class="text-sm text-base-content/70">Sorted by build number, newest first</span>
         </div>
         @if (builds?.length) {
-          <bb-builds-accordion [builds]="builds" [labelDefinitions]="(labelDefinitions$ | async) ?? []"></bb-builds-accordion>
+          <bb-builds-accordion [builds]="builds"></bb-builds-accordion>
         } @else if (pagination.totalElements === 0) {
           <bb-empty-state icon="search_off" data-testid="builds-empty">
             <p>No builds match these filters.</p>
@@ -62,7 +62,6 @@ export class BuildsPage {
   theSearch$ = this.store.pipe(select(theBuildSearchParams))
   theBuilds$ = this.store.pipe(select(theBuilds))
   thePaginationParams$ = this.store.pipe(select(theBuildSearchPaginationParams))
-  labelDefinitions$ = this.store.pipe(select(theLabelDefinitions))
 
   updateSearch(search: IBuildSearchParams): void {
     this.store.dispatch(SearchActions.updateSearchParams({search}))
@@ -78,7 +77,7 @@ export class BuildsPage {
 
   constructor() {
     this.store.dispatch(SearchActions.doBuildSearch())
-    // the label keys in use, for the label filter's suggestions
+    // the search data: the active projects and branches
     this.store.dispatch(SearchActions.loadAvailableBuildSearchData())
   }
 }

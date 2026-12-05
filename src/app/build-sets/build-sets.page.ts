@@ -2,7 +2,7 @@ import {afterNextRender, ChangeDetectionStrategy, Component, ElementRef, inject,
 import {select, Store} from "@ngrx/store";
 import {AsyncPipe} from "@angular/common";
 import {RouterLink} from "@angular/router";
-import {Buildz, theLabelDefinitions} from "../core";
+import {Buildz} from "../core";
 import {theBuildSet, theBuildSetLoadFailed, theBuildSetSummaries, theSelectedBuildSetName, theSelectedSummary} from "./state/build-sets.selectors";
 import {deleteBuildSetTemplate, loadBuildSetOf} from "./state/build-sets.actions";
 import {BuildSetList} from "../ui/build-sets/build-set.list";
@@ -26,9 +26,7 @@ import {EmptyState} from '../ui/empty-state'
                            (buildSetSelected)="select($event)"></bb-build-set-list>
         <div class="min-w-0 grow-[999] basis-[480px]">
           @if (selected) {
-            <bb-build-set-card [name]="selected" [buildSet]="theBuildSet$ | async" [loadFailed]="(loadFailed$ | async) ?? false" [summary]="(selectedSummary$ | async)"
-                               [labelDefinitions]="(labelDefinitions$ | async) ?? []"
-                               (deleteBuildSet)="askToDelete($event)"></bb-build-set-card>
+            <bb-build-set-card [name]="selected" [buildSet]="theBuildSet$ | async" [loadFailed]="(loadFailed$ | async) ?? false" [summary]="(selectedSummary$ | async)"                               (deleteBuildSet)="askToDelete($event)"></bb-build-set-card>
           } @else {
             <bb-empty-state icon="touch_app" framed data-testid="build-set-none">
               <p>Choose a build set to see the builds it resolves to.</p>
@@ -65,7 +63,6 @@ export class BuildSetsPage {
   loadFailed$ = this.store.pipe(select(theBuildSetLoadFailed))
   selectedName$ = this.store.pipe(select(theSelectedBuildSetName))
   selectedSummary$ = this.store.pipe(select(theSelectedSummary))
-  labelDefinitions$ = this.store.pipe(select(theLabelDefinitions))
 
   /** The name of the build set waiting for the delete confirmation, or null when the dialog is closed. */
   readonly toDelete = signal<string | null>(null)

@@ -6,7 +6,6 @@ import {searchData, theBuilds, theBuildSearchPaginationParams, theBuildSearchPar
 import {INITIAL_BUILD_SEARCH} from './state/builds.reducer'
 import {build} from '../../testing/data'
 import {IBuild, IPaginationParams} from '../core'
-import {theLabelDefinitions} from '../core'
 
 describe('BuildsPage', () => {
   const pagination = (totalElements: number): IPaginationParams => ({
@@ -19,8 +18,7 @@ describe('BuildsPage', () => {
       imports: [BuildsPage],
       providers: [provideMockStore({
         selectors: [
-          {selector: searchData, value: {projectNames: ['backend'], projectBranches: {backend: ['main']}, labelKeys: [], labelDefinitions: []}},
-          {selector: theLabelDefinitions, value: []},
+          {selector: searchData, value: {projectNames: ['backend'], projectBranches: {backend: ['main']}}},
           {selector: theBuildSearchParams, value: INITIAL_BUILD_SEARCH.search},
           {selector: theBuilds, value: builds},
           {selector: theBuildSearchPaginationParams, value: pagination(total)}
@@ -34,7 +32,7 @@ describe('BuildsPage', () => {
     return {fixture, dispatched, byTestId}
   }
 
-  it('searches when it opens, and loads the label keys for the filter', async () => {
+  it('searches when it opens, and loads the search data', async () => {
     const {dispatched} = await render([], 0)
     expect(dispatched).toHaveBeenCalledWith(BuildActions.doBuildSearch())
     expect(dispatched).toHaveBeenCalledWith(BuildActions.loadAvailableBuildSearchData())

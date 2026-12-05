@@ -28,15 +28,15 @@ type WithNull<T, K extends keyof T> = Omit<T, K> & { [P in K]: T[P] | null }
 
 export type SortDirection = Schemas['SortDirection']
 
-export type ISearchData = Omit<Present<Schemas['ISearchData']>, 'labelDefinitions'> & { labelDefinitions: ILabelDefinition[] }
-export type IBuildLabel = Present<Schemas['IBuildLabel']>
+export type ISearchData = Present<Schemas['ISearchData']>
 export type IBuild = Present<Schemas['IBuild']>
-export type IBuildSearchParams = WithNull<Present<Schemas['IBuildSearch']>, 'minBuildNumber' | 'maxBuildNumber'>
+/** `data` (the filter by a build's data) is optional: the UI sends none yet. */
+export type IBuildSearchParams = WithOptional<WithNull<Present<Schemas['IBuildSearch']>, 'minBuildNumber' | 'maxBuildNumber'>, 'data'>
 export type IBuildSearchResult = Present<Schemas['IBuildSearchResult']>
 export type IProject = Present<Schemas['IProject']>
 export type IBranch = Present<Schemas['IBranch']>
 export type IBuildStats = Present<Schemas['IBuildBruhStats']>
-export type IBuildTemplate = WithOptional<WithNull<Present<Schemas['IBuildTemplate']>, 'branch' | 'buildNumber'>, 'id'>
+export type IBuildTemplate = WithOptional<WithNull<Present<Schemas['IBuildTemplate']>, 'branch' | 'buildNumber'>, 'id' | 'data'>
 export type IBuildSetTemplate = WithOptional<
   WithNull<Omit<Present<Schemas['IBuildSetTemplate']>, 'buildTemplates'> & { buildTemplates: IBuildTemplate[] }, 'id'>,
   'id'>
@@ -44,27 +44,13 @@ export type IBuildSet = Present<Schemas['IBuildSet']>
 /** `reservation` is UI-only: the API has no reservations (yet). */
 export type IServer = WithOptional<Present<Schemas['IServer']>, 'nickName' | 'description'> & { reservation?: IReservation }
 export type IDeployment = Present<Schemas['IDeployment']>
-export type IDeploymentLabel = Present<Schemas['IDeploymentLabel']>
-export type IDeploymentSearch = Present<Schemas['IDeploymentSearch']>
+export type IDeploymentSearch = WithOptional<Present<Schemas['IDeploymentSearch']>, 'data'>
 export type IDeploymentSearchResult = Present<Schemas['IDeploymentSearchResult']>
-/** The optional parts of a definition may be missing, and the API sends them as `null`. */
-type LabelDefinitionOptionals = 'displayName' | 'description' | 'pattern' | 'style'
-export type ILabelDefinition = WithOptional<WithNull<Present<Schemas['ILabelDefinition']>, LabelDefinitionOptionals>, LabelDefinitionOptionals>
-export type LabelType = Schemas['LabelType']
-export type LabelStyle = Schemas['LabelStyle']
-export type LabelTarget = Schemas['LabelTarget']
-export type LabelValidation = Schemas['LabelValidation']
-/** `value` is `null` for a label on the wrong kind of entity (`WRONG_TARGET`). */
-export type ILabelViolation = WithNull<Present<Schemas['ILabelViolation']>, 'value'>
-export type ILabelDefinitionChange = { definition: ILabelDefinition, violations: ILabelViolation[] }
-export type ILabelSettings = Present<Schemas['ILabelSettings']>
 
 /** Paging fields of every search result. */
 export type IBaseSearchResult = Omit<IBuildSearchResult, 'data'>
 /** Paging and sorting fields of every search request. */
 export type IBaseSearchParams = Pick<IBuildSearchParams, 'pageSize' | 'page' | 'sortAttribute' | 'sortDirection'>
-/** A build as part of a deployment, without its labels. */
-export type IDeployBuild = Omit<IBuild, 'labels'>
 
 // UI state and view models
 // ------------------------
@@ -72,7 +58,6 @@ export type IDeployBuild = Omit<IBuild, 'labels'>
 export interface Buildz {
   projects: ProjectsState
   servers: ServersState
-  labels: LabelsState
   stats: IBuildStats
   nav: INavState
 }
@@ -92,13 +77,6 @@ export interface IPaginationParams {
   hasPrevious: boolean
 }
 
-export interface IBuildDataTreeNode {
-  build?: IBuild
-  label?: IBuildLabel
-  children: IBuildDataTreeNode[]
-  name: string
-}
-
 export interface ProjectsState {
   includeInactiveProjects: boolean
   projects: IProject[]
@@ -113,7 +91,6 @@ export interface IProjectBranch {
 export interface IProjectsResponse {
   projects: IProject[]
   projectBranches: { [key: string]: IBranch[] }
-  labelKeys: string[]
 }
 
 export interface IProjectWithBranches {
@@ -150,11 +127,6 @@ export interface IAlertMessage {
  */
 export interface ServersState {
   servers: IServer[]
-}
-
-/** The label definitions (build-bruh-api#7), for showing labels by their type and style. */
-export interface LabelsState {
-  definitions: ILabelDefinition[]
 }
 
 // Interfaces related to Reservation(s)
@@ -203,7 +175,6 @@ export interface EditableBuildTemplate {
   project: IProject
   projectSelected: boolean
   branch: IBranch | null
-  labels: { [key: string]: string }
   buildNumber: number | null
 }
 

@@ -9,7 +9,7 @@ import {IBuildSetTemplate} from '../../core'
 
 describe('EditBuildSetsEffects', () => {
   const template: IBuildSetTemplate = {
-    id: 1, name: 'main', buildTemplates: [{id: 1, project: 'backend', branch: 'main', buildNumber: 9, labels: {}}]
+    id: 1, name: 'main', buildTemplates: [{id: 1, project: 'backend', branch: 'main', buildNumber: 9}]
   }
   const setUp = () => setUpEffects(EditBuildSetsEffects, {
     providers: [provideRouter([])],
@@ -40,7 +40,7 @@ describe('EditBuildSetsEffects', () => {
     ['a template was loaded', EditActions.buildSetTemplateLoaded({theTemplate: template})],
     ['a template to clone was loaded', EditActions.buildSetTemplateToCloneLoaded({theTemplate: template})],
     ['a project changed', EditActions.buildTemplateUpdated({
-      buildTemplate: {project: someProjects()[0], projectSelected: true, branch: null, buildNumber: null, labels: {}}
+      buildTemplate: {project: someProjects()[0], projectSelected: true, branch: null, buildNumber: null}
     })]
   ])('verifies the current build templates after %s', (_, trigger) => {
     const {effects, actions$, http} = setUp()

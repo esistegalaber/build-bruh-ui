@@ -1,11 +1,9 @@
 import {ChangeDetectionStrategy, Component, Input} from '@angular/core'
-import {definitionOf, IBuild, ILabelDefinition} from '../../core'
-import {SortedLabelsPipe} from "../../core/pipes/sort-label.pipe";
-import {LabelChip} from "../labels/label-chip";
+import {IBuild} from '../../core'
 
 /**
  * A list of builds, one row each: project, branch and build number.
- * A row expands to show all labels. Used on the builds page, in build sets, the edit page and deployments.
+ * A row expands to show its details. Used on the builds page, in build sets, the edit page and deployments.
  */
 @Component({
   selector: 'bb-builds-accordion',
@@ -30,30 +28,14 @@ import {LabelChip} from "../labels/label-chip";
           <dl class="grid grid-cols-1 sm:grid-cols-[minmax(7rem,12rem)_minmax(0,1fr)] gap-x-4 rounded-box bg-base-200 px-4 py-1 text-sm">
             <dt class="pt-2 sm:pb-2 text-base-content/70">Build Bruh ID</dt>
             <dd class="pb-2 sm:pt-2 font-mono">{{ build.id }}</dd>
-            @for (label of build.labels | sortedLabels; track label.id) {
-              @let definition = definitionOf(label.key);
-              <dt class="pt-2 sm:pb-2 border-t border-base-300 text-base-content/70"
-                  [attr.title]="definition?.displayName ? label.key : null">{{ definition?.displayName || label.key }}</dt>
-              <dd class="pb-2 sm:pt-2 sm:border-t border-base-300 font-mono break-all">
-                <bb-label-chip mode="value" [labelKey]="label.key" [value]="label.value" [definition]="definition"></bb-label-chip>
-              </dd>
-            }
           </dl>
         </div>
       </div>
     }
   `,
-  imports: [SortedLabelsPipe, LabelChip],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class BuildsAccordion {
   @Input()
   builds: IBuild[] = []
-  /** Label definitions, to show labels by their type and style */
-  @Input()
-  labelDefinitions: ILabelDefinition[] = []
-
-  definitionOf(key: string): ILabelDefinition | undefined {
-    return definitionOf(key, this.labelDefinitions)
-  }
 }

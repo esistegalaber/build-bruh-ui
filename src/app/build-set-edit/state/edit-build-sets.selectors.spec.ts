@@ -7,15 +7,15 @@ import {
   theTemplate
 } from './edit-build-sets.selectors'
 import {EditBuildSetState, INITIAL_STATE} from './edit-build-sets.reducer'
-import {formatLabels, mapToEditableBuildTemplate, parseLabels} from './utils'
+import {mapToEditableBuildTemplate} from './utils'
 import {build, someProjects} from '../../../testing/data'
 
 describe('edit build set selectors', () => {
   const state: EditBuildSetState = {
     theTemplate: {
       id: 1, name: 'main', buildTemplates: [
-        {id: 1, project: 'backend', branch: 'main', buildNumber: 9, labels: {}},
-        {id: 2, project: 'frontend', branch: null, buildNumber: null, labels: {}}
+        {id: 1, project: 'backend', branch: 'main', buildNumber: 9},
+        {id: 2, project: 'frontend', branch: null, buildNumber: null}
       ]
     },
     buildSet: {name: 'verification-result', builds: {backend: build(9, 'backend', 'main', 9)}}
@@ -55,41 +55,20 @@ describe('mapToEditableBuildTemplate', () => {
   const [backend] = someProjects()
 
   it('marks a project of the template as selected, with its branch object and build number', () => {
-    const template = {name: 'main', buildTemplates: [{project: 'backend', branch: 'next', buildNumber: 9, labels: {}}]}
+    const template = {name: 'main', buildTemplates: [{project: 'backend', branch: 'next', buildNumber: 9}]}
     expect(mapToEditableBuildTemplate(backend, template)).toEqual({
-      project: backend, branch: backend.branches[1], buildNumber: 9, labels: {}, projectSelected: true
+      project: backend, branch: backend.branches[1], buildNumber: 9, projectSelected: true
     })
   })
 
-  it('keeps the label filter of the template', () => {
-    const template = {name: 'main', buildTemplates: [{project: 'backend', branch: 'main', buildNumber: null, labels: {a: '1'}}]}
-    const editable = mapToEditableBuildTemplate(backend, template)
-    expect(editable.labels).toEqual({a: '1'})
-    expect(editable.labels).not.toBe(template.buildTemplates[0].labels)
-  })
-
   it('has no branch when the template names a branch the project does not have (any more)', () => {
-    const template = {name: 'main', buildTemplates: [{project: 'backend', branch: 'gone', buildNumber: null, labels: {}}]}
+    const template = {name: 'main', buildTemplates: [{project: 'backend', branch: 'gone', buildNumber: null}]}
     expect(mapToEditableBuildTemplate(backend, template).branch).toBeNull()
   })
 
   it('marks a project that is not in the template as not selected', () => {
     expect(mapToEditableBuildTemplate(backend, {name: 'new', buildTemplates: []})).toEqual({
-      project: backend, branch: null, buildNumber: null, labels: {}, projectSelected: false
+      project: backend, branch: null, buildNumber: null, projectSelected: false
     })
-  })
-})
-
-describe('label filter text', () => {
-  it('formats labels as key=value pairs', () => {
-    expect(formatLabels({'integration-test': 'ok', 'release.name': 'Analog-Amoeba'})).toBe('integration-test=ok, release.name=Analog-Amoeba')
-    expect(formatLabels({})).toBe('')
-    expect(formatLabels(null)).toBe('')
-  })
-
-  it('reads key=value pairs, trimming spaces and skipping incomplete parts', () => {
-    expect(parseLabels(' integration-test = ok ,release.name=Analog-Amoeba')).toEqual({'integration-test': 'ok', 'release.name': 'Analog-Amoeba'})
-    expect(parseLabels('no-value=, =no-key, nothing, , a=b=c')).toEqual({a: 'b=c'})
-    expect(parseLabels('')).toEqual({})
   })
 })

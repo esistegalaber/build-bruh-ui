@@ -15,7 +15,7 @@ export interface paths {
         put?: never;
         /**
          * Register a build
-         * @description Records a finished build. Project and branch are created on the fly the first time a build for them arrives. The id in the request is ignored. Fails if a build with the same project, branch and build number already exists. When label validation is `STRICT`, fails if a label does not fit its label definition.
+         * @description Records a finished build. Project and branch are created on the fly the first time a build for them arrives. The id in the request is ignored. Fails if a build with the same project, branch and build number already exists. `data` is optional and may take at most 64 KiB of JSON; more is refused with `400`.
          */
         post: operations["createBuild"];
         delete?: never;
@@ -33,7 +33,7 @@ export interface paths {
         };
         /**
          * Get a build
-         * @description Returns a single build, including its labels.
+         * @description Returns a single build, including its `data`.
          */
         get: operations["getBuild"];
         put?: never;
@@ -44,7 +44,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/builds/add-labels/{buildId}": {
+    "/api/v1/builds/merge-data/{buildId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -54,10 +54,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Add labels to a build
-         * @description Attaches additional key/value labels to an existing build, e.g. once it has passed further testing. When label validation is `STRICT`, fails if a label does not fit its label definition.
+         * Merge data into a build
+         * @description Merges the JSON object sent into the `data` of an existing build, e.g. once it has passed further testing: keys sent overwrite, nested objects merge, other keys stay. Returns the build.
          */
-        post: operations["addBuildLabels"];
+        post: operations["mergeBuildData"];
         delete?: never;
         options?: never;
         head?: never;
@@ -75,7 +75,7 @@ export interface paths {
         put?: never;
         /**
          * Search builds
-         * @description Pages through builds matching all given criteria; every criterion is optional, so `{}` returns the latest builds. `minBuildNumber`/`maxBuildNumber` are exclusive bounds. When `labels` are given, a build matches if it carries any of them (key and value must both match). Defaults: page 0, 10 per page, sorted by `buildNumber` descending.
+         * @description Pages through builds matching all given criteria; every criterion is optional, so `{}` returns the latest builds. `minBuildNumber`/`maxBuildNumber` are exclusive bounds. When `data` is given, a build matches if its `data` contains all of it, at any depth. Defaults: page 0, 10 per page, sorted by `buildNumber` descending.
          */
         post: operations["searchBuilds"];
         delete?: never;
@@ -260,7 +260,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Counts of projects, branches, builds and labels */
+        /** Counts of projects, branches and builds */
         get: operations["getStats"];
         put?: never;
         post?: never;
@@ -278,8 +278,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Known projects, branches, label keys and label definitions
-         * @description Active projects with their branch names, every label key used on any build, and all label definitions, e.g. to offer typed label filters.
+         * Known projects and branches
+         * @description Active projects with their branch names, e.g. to offer them as filters.
          */
         get: operations["getSearchData"];
         put?: never;
@@ -302,7 +302,7 @@ export interface paths {
         put?: never;
         /**
          * Create or update a build-set template
-         * @description Without an `id` a new template is created; its name must be unique. With an `id` the existing template is updated and its build templates are replaced by the ones sent. When label validation is `STRICT`, fails if a template's label does not fit its label definition (a build could never carry it).
+         * @description Without an `id` a new template is created; its name must be unique. With an `id` the existing template is updated and its build templates are replaced by the ones sent. The `data` of one build template may take at most 64 KiB of JSON; more is refused with `400`.
          */
         post: operations["saveBuildSet"];
         delete?: never;
@@ -358,7 +358,7 @@ export interface paths {
         };
         /**
          * Resolve a build-set template
-         * @description Returns, per project, the build each template of the build set selects: the pinned build number if set, else the latest build matching branch and labels. Templates that match no build are left out.
+         * @description Returns, per project, the build each template of the build set selects: the pinned build number if set, else the latest build matching branch and `data`. Templates that match no build are left out.
          */
         get: operations["resolveBuildSet"];
         put?: never;
@@ -400,7 +400,7 @@ export interface paths {
         put?: never;
         /**
          * Record a deployment
-         * @description Records that the given builds (referenced by `id`; other build fields are ignored) were deployed to `serverName` now. The server is created if it is not known yet. Build ids that do not exist are skipped. When label validation is `STRICT`, fails if a label does not fit its label definition.
+         * @description Records that the given builds (referenced by `id`; other build fields are ignored) were deployed to `serverName` now. The server is created if it is not known yet. Build ids that do not exist are skipped. `data` is optional and may take at most 64 KiB of JSON; more is refused with `400`.
          */
         post: operations["createDeployment"];
         delete?: never;
@@ -429,7 +429,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/deployments/add-labels-to-builds/{deploymentId}": {
+    "/api/v1/deployments/merge-data-to-builds/{deploymentId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -439,10 +439,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Label all builds of a deployment
-         * @description Adds the labels to every build of the deployment, e.g. `qa=passed` after tests ran against it. When label validation is `STRICT`, fails if a label does not fit its label definition.
+         * Merge data into all builds of a deployment
+         * @description Merges the JSON object sent into the `data` of every build of the deployment, e.g. `qa: passed` after tests ran against it: keys sent overwrite, nested objects merge, other keys stay. Returns the deployment.
          */
-        post: operations["addLabelsToDeployedBuilds"];
+        post: operations["mergeDataToDeployedBuilds"];
         delete?: never;
         options?: never;
         head?: never;
@@ -463,95 +463,6 @@ export interface paths {
          * @description Pages through deployments, optionally of one server. Defaults: page 0, 10 per page, newest first.
          */
         post: operations["searchDeployments"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/label-definitions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List label definitions
-         * @description All label definitions, ordered by key.
-         */
-        get: operations["listLabelDefinitions"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/label-definitions/{key}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get a label definition
-         * @description Keys are compared ignoring case.
-         */
-        get: operations["getLabelDefinition"];
-        /**
-         * Create or replace a label definition
-         * @description Creates the definition of the label key, or replaces it if one exists (keys are compared ignoring case). The key is taken from the path; a `key` in the body is ignored. Fails if the definition is inconsistent, e.g. an `ENUM` without `allowedValues`, an invalid `pattern`, or a `valueStyles` entry for a value the definition does not allow. Existing labels are never changed; the response lists the stored labels that do not fit the new definition. With `dryRun` nothing is saved, so the effect of a change can be checked first.
-         */
-        put: operations["saveLabelDefinition"];
-        post?: never;
-        /**
-         * Delete a label definition
-         * @description Removes the definition only; labels with that key stay as they are. Does nothing if no definition exists for the key.
-         */
-        delete: operations["deleteLabelDefinition"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/label-violations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Stored labels that do not fit their definition
-         * @description Conformance report over all label definitions: every stored build and deployment label whose key has a definition but whose value does not fit it, or that sits on an entity the definition is not meant for. Values that differ only in case are counted together. Labels without a definition are never listed. Use it before switching label validation to `STRICT`.
-         */
-        get: operations["listLabelViolations"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/label-settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get the label settings */
-        get: operations["getLabelSettings"];
-        /**
-         * Change the label settings
-         * @description Switching to `STRICT` does not touch stored labels; check `label-violations` first.
-         */
-        put: operations["saveLabelSettings"];
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -586,27 +497,23 @@ export interface components {
              * @example 17
              */
             buildNumber: number;
-            /** @description Free-form key/value labels, e.g. git-sha or docker-image */
-            labels?: components["schemas"]["IBuildLabel"][];
-        };
-        /** @description A key/value label on a build. */
-        IBuildLabel: {
             /**
-             * Format: int64
-             * @description Label id, assigned by Build Bruh
-             * @example 7
+             * @description Free-form JSON data of the build, e.g. the git commit, the Docker image or the test results. Always present, `{}` when empty. At most 64 KiB of serialized JSON.
+             * @example {
+             *       "git": {
+             *         "sha": "3f2c1ab",
+             *         "branch": "main"
+             *       },
+             *       "qa": "passed",
+             *       "tests": {
+             *         "passed": 120,
+             *         "failed": 0
+             *       }
+             *     }
              */
-            readonly id?: number;
-            /**
-             * @description Label key
-             * @example git-sha
-             */
-            key?: string;
-            /**
-             * @description Label value
-             * @example 3f2c1ab
-             */
-            value?: string;
+            data?: {
+                [key: string]: unknown;
+            };
         };
         /** @description Build search criteria. All fields are optional. */
         IBuildSearch: {
@@ -658,13 +565,13 @@ export interface components {
              */
             maxBuildNumber?: number;
             /**
-             * @description Builds carrying any of these key/value labels
+             * @description Only builds whose `data` contains all of this, at any depth
              * @example {
              *       "qa": "passed"
              *     }
              */
-            labels?: {
-                [key: string]: string;
+            data?: {
+                [key: string]: unknown;
             };
         };
         /** @description One page of build search results. */
@@ -828,13 +735,6 @@ export interface components {
             numberOfBuilds: number;
             /**
              * Format: int64
-             * @description Number of build labels
-             * @default 0
-             * @example 910
-             */
-            numberOfLabels: number;
-            /**
-             * Format: int64
              * @description Number of deployments (not counted yet, always 0)
              * @default 0
              * @example 0
@@ -849,10 +749,6 @@ export interface components {
             projectBranches?: {
                 [key: string]: string[];
             };
-            /** @description Every label key used on any build */
-            labelKeys?: string[];
-            /** @description All label definitions, ordered by key, for builds and deployments alike (see `appliesTo`). Keys may have a definition without being used yet, and used keys need not have one. */
-            labelDefinitions?: components["schemas"]["ILabelDefinition"][];
         };
         /** @description A named set of build templates, e.g. describing an environment. */
         IBuildSetTemplate: {
@@ -870,7 +766,7 @@ export interface components {
             /** @description One template per project */
             buildTemplates?: components["schemas"]["IBuildTemplate"][];
         };
-        /** @description A rule selecting one build of a project: a pinned build number, or else the latest build of the branch carrying all given labels. */
+        /** @description A rule selecting one build of a project: a pinned build number, or else the latest build of the branch whose `data` contains all of the given `data`, at any depth. */
         IBuildTemplate: {
             /**
              * Format: int64
@@ -894,13 +790,13 @@ export interface components {
              */
             buildNumber?: number;
             /**
-             * @description Labels the selected build must carry
+             * @description The selected build's `data` must contain all of this, at any depth. At most 64 KiB of serialized JSON.
              * @example {
              *       "qa": "passed"
              *     }
              */
-            labels?: {
-                [key: string]: string;
+            data?: {
+                [key: string]: unknown;
             };
         };
         /** @description The concrete builds a build set resolves to. */
@@ -935,27 +831,23 @@ export interface components {
             readonly deployedAt?: string;
             /** @description Deployed builds. When recording a deployment only their `id` is used. */
             builds?: components["schemas"]["IBuild"][];
-            /** @description Labels of the deployment itself */
-            labels?: components["schemas"]["IDeploymentLabel"][];
-        };
-        /** @description A key/value label on a deployment. */
-        IDeploymentLabel: {
             /**
-             * Format: int64
-             * @description Label id, assigned by Build Bruh
-             * @example 3
+             * @description Free-form JSON data of the deployment, e.g. who triggered it. Always present, `{}` when empty. At most 64 KiB of serialized JSON.
+             * @example {
+             *       "git": {
+             *         "sha": "3f2c1ab",
+             *         "branch": "main"
+             *       },
+             *       "qa": "passed",
+             *       "tests": {
+             *         "passed": 120,
+             *         "failed": 0
+             *       }
+             *     }
              */
-            readonly id?: number;
-            /**
-             * @description Label key
-             * @example triggered-by
-             */
-            key?: string;
-            /**
-             * @description Label value
-             * @example release-pipeline
-             */
-            value?: string;
+            data?: {
+                [key: string]: unknown;
+            };
         };
         /** @description Deployment search criteria. All fields are optional. */
         IDeploymentSearch: {
@@ -989,6 +881,15 @@ export interface components {
              * @example staging-01
              */
             serverName?: string;
+            /**
+             * @description Only deployments whose `data` contains all of this, at any depth
+             * @example {
+             *       "triggered-by": "release-pipeline"
+             *     }
+             */
+            data?: {
+                [key: string]: unknown;
+            };
         };
         /** @description One page of deployment search results. */
         IDeploymentSearchResult: {
@@ -1023,116 +924,6 @@ export interface components {
              */
             hasPrevious?: boolean;
         };
-        /** @description The definition of a label key: which entities it is meant for, what values it takes and how the UI shows it. Values are compared leniently: ignoring case, and for `BOOLEAN`, `INTEGER` and `URL` ignoring surrounding whitespace. */
-        ILabelDefinition: {
-            /**
-             * @description The label key this definition describes. Unique, ignoring case.
-             * @example qa
-             */
-            key?: string;
-            /**
-             * @description Optional display name for the UI
-             * @example QA result
-             */
-            displayName?: string;
-            /**
-             * @description Optional free text
-             * @example Outcome of the QA test suite
-             */
-            description?: string;
-            /**
-             * @description Entities the label is meant for. Empty means both; duplicates are ignored.
-             * @example [
-             *       "BUILD"
-             *     ]
-             */
-            appliesTo?: components["schemas"]["LabelTarget"][];
-            type?: components["schemas"]["LabelType"];
-            /**
-             * @description For `ENUM` only, and required there: the allowed values, in display order. Unique, ignoring case.
-             * @example [
-             *       "passed",
-             *       "pending",
-             *       "failed"
-             *     ]
-             */
-            allowedValues?: string[];
-            /**
-             * @description For `REGEX` only, and required there: a Java regular expression a value must match completely.
-             * @example [0-9a-f]{7,40}
-             */
-            pattern?: string;
-            style?: components["schemas"]["LabelStyle"];
-            /**
-             * @description Optional style per value, overriding `style`. Each value must be allowed by the definition; values are unique, ignoring case.
-             * @example {
-             *       "passed": "SUCCESS",
-             *       "pending": "WARNING",
-             *       "failed": "ERROR"
-             *     }
-             */
-            valueStyles?: {
-                [key: string]: components["schemas"]["LabelStyle"];
-            };
-        };
-        /** @description Result of saving a label definition. */
-        ILabelDefinitionChange: {
-            definition?: components["schemas"]["ILabelDefinition"];
-            /** @description Stored labels with this key that do not fit the (new) definition */
-            violations?: components["schemas"]["ILabelViolation"][];
-        };
-        /** @description Stored labels that do not fit their label definition: one entry per key and value for `INVALID_VALUE`, one per key for `WRONG_TARGET`. */
-        ILabelViolation: {
-            /**
-             * @description Label key
-             * @example qa
-             */
-            key?: string;
-            /**
-             * @description The offending value; empty for `WRONG_TARGET`
-             * @example pass
-             */
-            value?: string;
-            target?: components["schemas"]["LabelTarget"];
-            reason?: components["schemas"]["LabelViolationReason"];
-            /**
-             * Format: int64
-             * @description Number of builds or deployments carrying this label
-             * @example 3
-             */
-            count?: number;
-        };
-        /**
-         * @description Why a label does not fit: `INVALID_VALUE` (the value is not allowed by the definition) or `WRONG_TARGET` (the label sits on an entity its definition does not apply to).
-         * @enum {string}
-         */
-        LabelViolationReason: "INVALID_VALUE" | "WRONG_TARGET";
-        /** @description Instance-wide label settings. */
-        ILabelSettings: {
-            labelValidation?: components["schemas"]["LabelValidation"];
-        };
-        /**
-         * @description `OFF`: label definitions are only used for display and the conformance report. `STRICT`: a label whose key has a definition is rejected (400) when its value does not fit or the definition does not apply to the entity. Labels without a definition are always accepted. Accepted in any case on input.
-         * @default OFF
-         * @enum {string}
-         */
-        LabelValidation: "OFF" | "STRICT";
-        /**
-         * @description An entity that carries labels. Accepted in any case on input.
-         * @enum {string}
-         */
-        LabelTarget: "BUILD" | "DEPLOYMENT";
-        /**
-         * @description Type of a label's values. `STRING` takes anything, `BOOLEAN` `true`/`false`, `INTEGER` a whole number, `URL` an absolute http(s) URL, `ENUM` one of `allowedValues`, `REGEX` a value matching `pattern`. Accepted in any case on input.
-         * @default STRING
-         * @enum {string}
-         */
-        LabelType: "STRING" | "BOOLEAN" | "INTEGER" | "URL" | "ENUM" | "REGEX";
-        /**
-         * @description Semantic display style of a label; the UI maps it to its theme. No style means neutral. Accepted in any case on input.
-         * @enum {string}
-         */
-        LabelStyle: "INFO" | "SUCCESS" | "WARNING" | "ERROR";
         /** @description Error response body. */
         IExceptionInfo: {
             /**
@@ -1218,11 +1009,6 @@ export interface components {
          * @example staging
          */
         BuildSetName: string;
-        /**
-         * @description Label key, compared ignoring case
-         * @example qa
-         */
-        LabelKey: string;
     };
     requestBodies: never;
     headers: never;
@@ -1284,7 +1070,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
-    addBuildLabels: {
+    mergeBuildData: {
         parameters: {
             query?: never;
             header?: never;
@@ -1297,17 +1083,19 @@ export interface operations {
             };
             cookie?: never;
         };
-        /** @description Labels to add, as key/value pairs */
+        /** @description The data to merge in, a JSON object */
         requestBody: {
             content: {
                 /**
                  * @example {
                  *       "qa": "passed",
-                 *       "docker-image": "backend:42"
+                 *       "tests": {
+                 *         "passed": 120
+                 *       }
                  *     }
                  */
                 "application/json": {
-                    [key: string]: string;
+                    [key: string]: unknown;
                 };
             };
         };
@@ -1321,7 +1109,6 @@ export interface operations {
                     "application/json": components["schemas"]["IBuild"];
                 };
             };
-            400: components["responses"]["InvalidRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
         };
@@ -1883,7 +1670,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
-    addLabelsToDeployedBuilds: {
+    mergeDataToDeployedBuilds: {
         parameters: {
             query?: never;
             header?: never;
@@ -1896,18 +1683,20 @@ export interface operations {
             };
             cookie?: never;
         };
-        /** @description Labels to add; ids are ignored */
+        /** @description The data to merge in, a JSON object */
         requestBody: {
             content: {
                 /**
-                 * @example [
-                 *       {
-                 *         "key": "qa",
-                 *         "value": "passed"
+                 * @example {
+                 *       "qa": "passed",
+                 *       "tests": {
+                 *         "passed": 120
                  *       }
-                 *     ]
+                 *     }
                  */
-                "application/json": components["schemas"]["IBuildLabel"][];
+                "application/json": {
+                    [key: string]: unknown;
+                };
             };
         };
         responses: {
@@ -1920,7 +1709,6 @@ export interface operations {
                     "application/json": components["schemas"]["IDeployment"];
                 };
             };
-            400: components["responses"]["InvalidRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
         };
@@ -1945,182 +1733,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IDeploymentSearchResult"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-        };
-    };
-    listLabelDefinitions: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ILabelDefinition"][];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-        };
-    };
-    getLabelDefinition: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /**
-                 * @description Label key, compared ignoring case
-                 * @example qa
-                 */
-                key: components["parameters"]["LabelKey"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ILabelDefinition"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            404: components["responses"]["NotFound"];
-        };
-    };
-    saveLabelDefinition: {
-        parameters: {
-            query?: {
-                /** @description Only validate and report; do not save */
-                dryRun?: boolean;
-            };
-            header?: never;
-            path: {
-                /**
-                 * @description Label key, compared ignoring case
-                 * @example qa
-                 */
-                key: components["parameters"]["LabelKey"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ILabelDefinition"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ILabelDefinitionChange"];
-                };
-            };
-            400: components["responses"]["InvalidRequest"];
-            401: components["responses"]["Unauthorized"];
-        };
-    };
-    deleteLabelDefinition: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /**
-                 * @description Label key, compared ignoring case
-                 * @example qa
-                 */
-                key: components["parameters"]["LabelKey"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: components["responses"]["Unauthorized"];
-        };
-    };
-    listLabelViolations: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK, ordered by key, target and value */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ILabelViolation"][];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-        };
-    };
-    getLabelSettings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ILabelSettings"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-        };
-    };
-    saveLabelSettings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ILabelSettings"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ILabelSettings"];
                 };
             };
             401: components["responses"]["Unauthorized"];

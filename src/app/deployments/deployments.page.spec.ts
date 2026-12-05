@@ -7,7 +7,6 @@ import {INITIAL_DEPLOYMENTS_STATE} from './state/deployment.reducer'
 import {allServers} from '../core/state/servers/server.selectors'
 import {build, someServers} from '../../testing/data'
 import {IDeployment, IPaginationParams} from '../core'
-import {theLabelDefinitions} from '../core'
 
 describe('DeploymentsPage', () => {
   const pagination = (totalElements: number): IPaginationParams => ({
@@ -15,7 +14,7 @@ describe('DeploymentsPage', () => {
     hasPrevious: false, hasNext: totalElements > 10
   })
   const deployment: IDeployment = {
-    id: 1, serverName: 'testserver', deployedAt: new Date().toISOString(), builds: [build(10, 'backend', 'main', 10)], labels: []
+    id: 1, serverName: 'testserver', deployedAt: new Date().toISOString(), builds: [build(10, 'backend', 'main', 10)], data: {}
   }
 
   async function render(deployments: IDeployment[], total: number) {
@@ -24,7 +23,6 @@ describe('DeploymentsPage', () => {
       providers: [provideMockStore({
         selectors: [
           {selector: allServers, value: someServers()},
-          {selector: theLabelDefinitions, value: []},
           {selector: theDeploymentSearch, value: INITIAL_DEPLOYMENTS_STATE.search},
           {selector: theDeployments, value: deployments},
           {selector: theDeploymentSearchPaginationParams, value: pagination(total)}

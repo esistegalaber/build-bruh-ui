@@ -8,8 +8,7 @@ describe('core selectors', () => {
     stats: EMPTY_BUILD_STATS,
     nav: {sidenav: {text: true}},
     projects: {includeInactiveProjects: false, projects: []},
-    servers: {servers: []},
-    labels: {definitions: []}
+    servers: {servers: []}
   }
 
   it('select the alert', () => {

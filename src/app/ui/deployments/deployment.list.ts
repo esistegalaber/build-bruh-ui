@@ -1,6 +1,6 @@
 import {ChangeDetectionStrategy, Component, computed, input} from '@angular/core'
 import {DateFnsModule} from 'ngx-date-fns'
-import {IDeployment, ILabelDefinition, IServer} from '../../core'
+import {IDeployment, IServer} from '../../core'
 import {BuildsAccordion} from '../builds/builds.accordion'
 
 interface DeploymentRow {
@@ -40,7 +40,7 @@ interface DeploymentRow {
         </div>
         <div class="collapse-content">
           <div class="overflow-hidden rounded-box border border-base-300">
-            <bb-builds-accordion [builds]="row.deployment.builds" [labelDefinitions]="labelDefinitions()"></bb-builds-accordion>
+            <bb-builds-accordion [builds]="row.deployment.builds"></bb-builds-accordion>
           </div>
         </div>
       </div>
@@ -52,8 +52,6 @@ interface DeploymentRow {
 export class DeploymentList {
   readonly deployments = input.required<IDeployment[]>()
   readonly servers = input<IServer[]>([])
-  /** Label definitions, to show the builds' labels by their type and style */
-  readonly labelDefinitions = input<ILabelDefinition[]>([])
 
   readonly rows = computed((): DeploymentRow[] => this.deployments().map((deployment) => ({
     deployment,

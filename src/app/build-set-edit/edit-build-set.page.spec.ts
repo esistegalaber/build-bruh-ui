@@ -5,13 +5,13 @@ import {EditBuildSetPage} from './edit-build-set.page'
 import * as EditActions from './state/edit-build-sets.actions'
 import {theBuilds, theEditableBuildTemplates, theEditableTemplate, theTemplate} from './state/edit-build-sets.selectors'
 import {build, someProjects} from '../../testing/data'
-import {EditableBuildTemplate, IBuildSetTemplate, theLabelDefinitions} from '../core'
+import {EditableBuildTemplate, IBuildSetTemplate} from '../core'
 
 describe('EditBuildSetPage', () => {
   const [backend, frontend] = someProjects()
   const editable: EditableBuildTemplate[] = [
-    {project: backend, projectSelected: true, branch: backend.branches[0], buildNumber: 9, labels: {}},
-    {project: frontend, projectSelected: false, branch: null, buildNumber: null, labels: {}}
+    {project: backend, projectSelected: true, branch: backend.branches[0], buildNumber: 9},
+    {project: frontend, projectSelected: false, branch: null, buildNumber: null}
   ]
 
   async function render(saved: IBuildSetTemplate) {
@@ -24,8 +24,7 @@ describe('EditBuildSetPage', () => {
             {selector: theTemplate, value: saved},
             {selector: theEditableTemplate, value: {name: saved.name, projects: [backend]}},
             {selector: theEditableBuildTemplates, value: editable},
-            {selector: theBuilds, value: [build(9, 'backend', 'main', 9)]},
-            {selector: theLabelDefinitions, value: []}
+            {selector: theBuilds, value: [build(9, 'backend', 'main', 9)]}
           ]
         })
       ]

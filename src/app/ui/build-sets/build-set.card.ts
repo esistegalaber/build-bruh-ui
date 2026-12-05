@@ -1,6 +1,6 @@
 import {ChangeDetectionStrategy, Component, computed, input, linkedSignal, output} from "@angular/core";
 import {RouterLink} from "@angular/router";
-import {IBuild, IBuildSet, ILabelDefinition} from "../../core";
+import {IBuild, IBuildSet} from "../../core";
 import {BuildSetSummary} from "../../build-sets/state/build-sets.model";
 import {BuildsAccordion} from "../builds/builds.accordion";
 
@@ -49,7 +49,7 @@ import {Loading} from '../loading'
       } @else if (showJson()) {
         <pre class="m-4 p-3 max-h-[32rem] overflow-auto rounded-box bg-base-200 text-xs" data-testid="build-set-json"><code>{{ json() }}</code></pre>
       } @else if (builds().length > 0) {
-        <bb-builds-accordion [builds]="builds()" [labelDefinitions]="labelDefinitions()"></bb-builds-accordion>
+        <bb-builds-accordion [builds]="builds()"></bb-builds-accordion>
       } @else {
         <bb-empty-state icon="layers_clear" data-testid="build-set-empty">
           <p>This build set has no builds yet: it has no projects, or none of them has a matching build.</p>
@@ -68,8 +68,6 @@ export class BuildSetCard {
   readonly buildSet = input<IBuildSet | null>(null)
   readonly loadFailed = input(false)
   readonly summary = input<BuildSetSummary | null>(null)
-  /** Label definitions, to show labels by their type and style */
-  readonly labelDefinitions = input<ILabelDefinition[]>([])
   /** Emits the name of the build set to delete. */
   readonly deleteBuildSet = output<string>()
 

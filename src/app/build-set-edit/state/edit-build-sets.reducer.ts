@@ -49,7 +49,7 @@ export const editBuildSetReducer = createReducer(
   on(EditBuildSetActions.projectAdded, (state: EditBuildSetState, {project}) => {
     const theTemplate: IBuildSetTemplate = {
       ...state.theTemplate,
-      buildTemplates: [...state.theTemplate.buildTemplates, {project: project.name, branch: null, labels: {}, buildNumber: null}]
+      buildTemplates: [...state.theTemplate.buildTemplates, {project: project.name, branch: null, buildNumber: null}]
     }
     return {...state, theTemplate};
   }),
@@ -66,8 +66,7 @@ export const editBuildSetReducer = createReducer(
       buildTemplates: state.theTemplate.buildTemplates.map((template) => template.project !== buildTemplate.project.name ? template : {
         ...template,
         branch: buildTemplate.branch?.name || null,
-        buildNumber: buildTemplate.buildNumber,
-        labels: {...buildTemplate.labels}
+        buildNumber: buildTemplate.buildNumber
       })
     }
     return {...state, theTemplate};

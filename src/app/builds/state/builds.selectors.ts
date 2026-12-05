@@ -1,7 +1,7 @@
 import {createFeatureSelector, createSelector} from "@ngrx/store";
 import * as Model from "../../core/";
 import {ISearchData} from "../../core/";
-import {theLabelDefinitions, theProjectsState} from "../../core";
+import {theProjectsState} from "../../core";
 import {BuildsState, FEATURE_BUILDS} from "./builds.reducer";
 
 
@@ -29,18 +29,17 @@ export const theBuildSearchPaginationParams = createSelector(buildsState,
   }
 )
 
-/** The choices of the build search: active projects and branches, the label keys in use and the label definitions. */
+/** The choices of the build search: active projects and branches. */
 export const searchData = createSelector(
-  theProjectsState, buildsState, theLabelDefinitions,
-  (state: Model.ProjectsState, builds: BuildsState, labelDefinitions: Model.ILabelDefinition[]): ISearchData => {
+  theProjectsState,
+  (state: Model.ProjectsState): ISearchData => {
     const projectBranches: { [key: string]: string[] } = {}
     const theProjects = state.projects.filter(p => p.active)
     theProjects.forEach(project => {
       projectBranches[project.name] = project.branches.filter(b => b.active).map(b => b.name)
     })
     const projectNames = theProjects.map(p => p.name)
-    const labelKeys = builds.labelKeys
-    return {projectNames, projectBranches, labelKeys, labelDefinitions}
+    return {projectNames, projectBranches}
   }
 )
 

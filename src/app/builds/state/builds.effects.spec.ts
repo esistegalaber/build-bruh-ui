@@ -58,7 +58,7 @@ describe('BuildsEffects', () => {
   it('loads the search data', () => {
     const {effects, actions$, http} = setUp()
     const emitted = collect(effects.loadAvailable$)
-    const available = {projectNames: ['backend'], projectBranches: {backend: ['main']}, labelKeys: ['revision'], labelDefinitions: []}
+    const available = {projectNames: ['backend'], projectBranches: {backend: ['main']}}
     actions$.next(BuildActions.loadAvailableBuildSearchData())
     http.expectOne({method: 'GET', url: '/api/v1/search-data'}).flush(available)
     expect(emitted).toEqual([BuildActions.availableBuildSearchDataLoaded({available})])

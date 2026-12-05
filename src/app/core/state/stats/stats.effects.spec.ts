@@ -8,7 +8,7 @@ describe('StatsEffects', () => {
     const {effects, actions$, http} = setUpEffects(StatsEffects)
     const emitted = collect(effects.loadBuildStats$)
     actions$.next(loadBuildStats())
-    const stats = {numberOfProjects: 4, numberOfBranches: 14, numberOfBuilds: 90, numberOfLabels: 273, numberOfDeploys: 0}
+    const stats = {numberOfProjects: 4, numberOfBranches: 14, numberOfBuilds: 90, numberOfDeploys: 0}
     http.expectOne({method: 'GET', url: '/api/v1/stats'}).flush(stats)
     expect(emitted).toEqual([buildStatsLoaded({stats})])
     http.verify()

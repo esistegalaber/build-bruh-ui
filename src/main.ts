@@ -17,8 +17,6 @@ import {teamInterceptor} from "./app/core/team.interceptor";
 import {provideStoreDevtools} from "@ngrx/store-devtools";
 import {serversReducer} from "./app/core/state/servers/server.reducer";
 import {ServerEffects} from "./app/core/state/servers/server.effects";
-import {labelsReducer} from "./app/core/state/labels/label.reducer";
-import {LabelEffects} from "./app/core/state/labels/label.effects";
 import {sessionReducer} from "./app/core/state/session/session.reducer";
 import {SessionEffects} from "./app/core/state/session/session.effects";
 
@@ -34,10 +32,9 @@ bootstrapApplication(AppComponent, {
       'nav': navReducer,
       'projects': projectsReducer,
       'servers': serversReducer,
-      'labels': labelsReducer,
       'session': sessionReducer
     }),
-    provideEffects(StatsEffects, ProjectEffects, ServerEffects, LabelEffects, SessionEffects),
+    provideEffects(StatsEffects, ProjectEffects, ServerEffects, SessionEffects),
     provideStoreDevtools({maxAge: 25, logOnly: environment.production}),
     provideRouter(appRoutes),
     provideHttpClient(withInterceptors([teamInterceptor]))
