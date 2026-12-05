@@ -72,4 +72,85 @@ describe('BuildSetCard', () => {
     expect(card.querySelector('[role="status"]')).toBeNull()
     expect(byTestId('build-set-empty')).toBeNull()
   })
+
+  describe('JSON view', () => {
+    const main: IBuildSet = {name: 'main', builds: {backend: build(9, 'backend', 'main', 9), frontend: build(40, 'frontend', 'main', 10)}}
+    const toggle = () => {
+      const button = byTestId('build-set-json-toggle') as HTMLButtonElement | null
+      expect(button, 'the JSON toggle').toBeTruthy()
+      return button as HTMLButtonElement
+    }
+    const press = async () => {
+      toggle().click()
+      await fixture.whenStable()
+    }
+
+    // TC1
+    it('replaces the builds with the API response, pretty-printed, when JSON is pressed', async () => {
+      await render(main)
+      await press()
+      expect(fixture.nativeElement.querySelector('pre')?.textContent).toBe(JSON.stringify(main, null, 2))
+      expect(byTestId('build-set-json')).toBeTruthy()
+      expect(byTestId('build-9')).toBeNull()
+      expect(byTestId('build-40')).toBeNull()
+      expect(toggle().getAttribute('aria-pressed')).toBe('true')
+    })
+
+    // TC2
+    it('shows the builds again when JSON is pressed a second time', async () => {
+      await render(main)
+      await press()
+      expect(fixture.nativeElement.querySelector('pre')).toBeTruthy()
+      await press()
+      expect(byTestId('build-9')).toBeTruthy()
+      expect(byTestId('build-40')).toBeTruthy()
+      expect(byTestId('build-set-json')).toBeNull()
+      expect(fixture.nativeElement.querySelector('pre')).toBeNull()
+      expect(toggle().getAttribute('aria-pressed')).toBe('false')
+    })
+
+    // TC3
+    it('shows the JSON instead of the empty state for a set without builds', async () => {
+      const empty: IBuildSet = {name: 'feature-test-stage-1', builds: {}}
+      await render(empty)
+      await press()
+      expect(fixture.nativeElement.querySelector('pre')?.textContent).toBe(JSON.stringify(empty, null, 2))
+      expect(byTestId('build-set-empty')).toBeNull()
+    })
+
+    // TC4
+    it.each([
+      {case: 'while the set loads', buildSet: null, loadFailed: false},
+      {case: 'after a load failure', buildSet: null, loadFailed: true},
+    ])('disables the JSON toggle $case', async ({buildSet, loadFailed}) => {
+      await render(buildSet, undefined, loadFailed)
+      expect(toggle().disabled).toBe(true)
+    })
+
+    // TC5
+    it('shows the builds, not the JSON, when another build set is selected', async () => {
+      const other: IBuildSet = {name: 'release', builds: {backend: build(77, 'backend', 'release', 77)}}
+      await render(main)
+      await press()
+      expect(byTestId('build-set-json')).toBeTruthy()
+      fixture.componentRef.setInput('name', 'release')
+      fixture.componentRef.setInput('buildSet', other)
+      fixture.componentRef.setInput('summary', {name: 'release', projects: 1, pinned: 0})
+      await fixture.whenStable()
+      expect(byTestId('build-77')).toBeTruthy()
+      expect(byTestId('build-set-json')).toBeNull()
+      expect(fixture.nativeElement.querySelector('pre')).toBeNull()
+      expect(toggle().getAttribute('aria-pressed')).toBe('false')
+    })
+
+    // TC6 (guard)
+    it('shows the builds, not the JSON, by default', async () => {
+      await render(main)
+      expect(byTestId('build-9')).toBeTruthy()
+      expect(byTestId('build-40')).toBeTruthy()
+      expect(byTestId('build-set-json')).toBeNull()
+      expect(fixture.nativeElement.querySelector('pre')).toBeNull()
+      expect(toggle().getAttribute('aria-pressed')).toBe('false')
+    })
+  })
 })

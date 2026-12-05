@@ -1,4 +1,5 @@
 import type {components} from '../api/build-bruh-api'
+import type {components as userComponents} from '../api/build-bruh-user'
 
 // API models
 // ----------
@@ -204,4 +205,31 @@ export interface EditableBuildTemplate {
   branch: IBranch | null
   labels: { [key: string]: string }
   buildNumber: number | null
+}
+
+/** The signed-in user, from the user contract (api/build-bruh-user.yaml): the API sends every property, `name` and `avatarUrl` may be `null`. */
+export type IUser = Present<userComponents['schemas']['IUser']>
+
+/** A GitHub organisation of the signed-in user, from the user contract: `avatarUrl` may be `null`. */
+export type IOrganisation = Present<userComponents['schemas']['IOrganisation']>
+
+/** A Team's token, from the user contract, without its secret: `revokedAt` is `null` while the token is active. */
+export type IToken = Present<userComponents['schemas']['IToken']>
+
+/** A token to create: the login of one of the user's organisations and a name. */
+export type ICreateToken = Present<userComponents['schemas']['ICreateToken']>
+
+/** A new token with its secret, which the API shows only once. */
+export type ITokenCreated = Present<userComponents['schemas']['ITokenCreated']>
+
+/** `unknown` until the API has answered who is signed in. */
+export type SessionStatus = 'unknown' | 'signedIn' | 'signedOut'
+
+export interface SessionState {
+  status: SessionStatus
+  user: IUser | null
+  /** the user's organisations as the API sent them; empty without a user */
+  organisations: IOrganisation[]
+  /** the login of the active organisation; null without organisations */
+  activeOrganisation: string | null
 }

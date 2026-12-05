@@ -1,0 +1,4 @@
+# Only the built app and the nginx config go into the context
+*
+!dist/build-bruh-ui/browser/
+!docker/

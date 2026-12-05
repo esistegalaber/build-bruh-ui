@@ -1,4 +1,4 @@
-import {IBranch, IBuild, ILabelDefinition, IProject, IServer} from '../app/core'
+import {IBranch, IBuild, ILabelDefinition, IOrganisation, IProject, IServer, IToken, IUser} from '../app/core'
 
 export function branch(id: number, name: string, projectId: number, active = true): IBranch {
   return {id, name, projectId, active}
@@ -49,4 +49,26 @@ export function someLabelDefinitions(): ILabelDefinition[] {
 /** A boolean label definition without display name or description. */
 export function aBooleanDefinition(key = 'released'): ILabelDefinition {
   return {key, appliesTo: ['BUILD', 'DEPLOYMENT'], type: 'BOOLEAN', allowedValues: [], valueStyles: {true: 'SUCCESS'}}
+}
+
+/** An organisation of the signed-in user, as the API sends it. */
+export function anOrganisation(overrides: Partial<IOrganisation> = {}): IOrganisation {
+  return {login: 'esistegalaber', avatarUrl: 'https://avatars.githubusercontent.com/u/1', ...overrides}
+}
+
+/** A signed-in user with every property present, as the API sends it. */
+export function aUser(overrides: Partial<IUser> = {}): IUser {
+  return {
+    provider: 'github', login: 'octocat', name: 'The Octocat', avatarUrl: 'https://avatars.githubusercontent.com/u/583231',
+    organisations: [],
+    ...overrides
+  }
+}
+
+/** An active token of a Team, as the API sends it (without a secret). */
+export function aToken(overrides: Partial<IToken> = {}): IToken {
+  return {
+    id: 42, name: 'Jenkins', prefix: 'Zf3k9QpA', createdAt: '2026-12-03T12:00:00Z', createdBy: 'octocat', revokedAt: null,
+    ...overrides
+  }
 }

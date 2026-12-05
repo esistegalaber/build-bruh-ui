@@ -1,16 +1,15 @@
-import {afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, inject, Injector, OnInit, signal, viewChild} from '@angular/core';
+import {afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, inject, Injector, signal, viewChild} from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
 import {AsyncPipe} from '@angular/common';
 import {RouterModule} from '@angular/router';
 import {Store} from '@ngrx/store';
 import {alertState, theSideNavState} from './core/state/selectors';
-import {Buildz} from './core';
+import {Buildz, selectActiveOrganisation, selectOrganisations, selectSessionStatus, selectSignedInUser} from './core';
+import {organisationSwitched} from './core/state/session/session.actions';
 import {clearAlert} from './core/state/alerts/alert.actions';
-import {loadBuildStats} from './core/state/stats/stats.state';
 import {toggleSideNavState} from './core/state/nav/nav.actions';
 import {SideNav} from './ui/nav/side.nav';
 import {AlertPanel} from './ui/alert.panel';
-import * as CoreActions from './core/actions';
 import {Theme, ThemeService} from './core/theme.service';
 
 /** Below this width the side nav becomes a slide-out menu behind a top bar (Tailwind's md breakpoint). */
@@ -49,6 +48,9 @@ export const PHONE_QUERY = '(width < 48rem)'
         <label for="nav-drawer" class="drawer-overlay" aria-label="Close the menu"></label>
         <bz-sidenav class="flex min-h-full" [class.w-60]="nav().text"
                     [sideNav]="nav()" [theme]="themeService.theme()"
+                    [sessionStatus]="sessionStatus()" [user]="user()"
+                    [organisations]="organisations()" [activeOrganisation]="activeOrganisation()"
+                    (organisationSelected)="selectOrganisation($event)"
                     (toggleLabels)="toggleSideNav()" (themeSelected)="selectTheme($event)"
                     (navigated)="menuOpen.set(false)" (closeMenu)="closeMenu()"></bz-sidenav>
       </div>
@@ -57,13 +59,18 @@ export const PHONE_QUERY = '(width < 48rem)'
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [AsyncPipe, SideNav, AlertPanel, RouterModule]
 })
-export class AppComponent implements OnInit {
+export class AppComponent {
   private store = inject<Store<Buildz>>(Store);
   private injector = inject(Injector);
   protected themeService = inject(ThemeService);
 
   alert = this.store.select(alertState)
   private readonly sideNavState = toSignal(this.store.select(theSideNavState), {initialValue: {text: true}})
+
+  protected readonly sessionStatus = toSignal(this.store.select(selectSessionStatus), {initialValue: 'unknown' as const})
+  protected readonly user = toSignal(this.store.select(selectSignedInUser), {initialValue: null})
+  protected readonly organisations = toSignal(this.store.select(selectOrganisations), {initialValue: []})
+  protected readonly activeOrganisation = toSignal(this.store.select(selectActiveOrganisation), {initialValue: null})
 
   /** whether the screen is narrow enough for the top bar and the slide-out menu */
   readonly isPhone = signal(false)
@@ -77,7 +84,6 @@ export class AppComponent implements OnInit {
   private readonly menu = viewChild.required<{ nativeElement: HTMLElement }>('menu')
 
   constructor() {
-    this.store.dispatch(loadBuildStats())
     const query = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(PHONE_QUERY) : null
     if (query) {
       this.isPhone.set(query.matches)
@@ -88,12 +94,6 @@ export class AppComponent implements OnInit {
       query.addEventListener('change', onChange)
       inject(DestroyRef).onDestroy(() => query.removeEventListener('change', onChange))
     }
-  }
-
-  ngOnInit(): void {
-    this.store.dispatch(CoreActions.loadProjects())
-    this.store.dispatch(CoreActions.loadServers())
-    this.store.dispatch(CoreActions.loadLabelDefinitions())
   }
 
   openMenu(): void {
@@ -118,6 +118,10 @@ export class AppComponent implements OnInit {
 
   toggleSideNav(): void {
     this.store.dispatch(toggleSideNavState())
+  }
+
+  selectOrganisation(login: string): void {
+    this.store.dispatch(organisationSwitched({login}))
   }
 
   selectTheme(theme: Theme): void {

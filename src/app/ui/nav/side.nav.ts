@@ -1,41 +1,26 @@
-import {ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, Output, viewChild} from "@angular/core";
+import {ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, Output, signal, viewChild} from "@angular/core";
 import {RouterModule} from "@angular/router";
-import {ISideNav} from "../../core";
+import {ISideNav, IOrganisation, IUser, SessionStatus} from "../../core";
 import {Theme} from "../../core/theme.service";
+import {Logo} from "../logo/logo";
 
 interface NavItem {
   path: string
   label: string
   icon: string
   cyId: string
+  /** shown only to a signed-in user */
+  signedInOnly?: boolean
 }
 
-interface FooterLink {
-  href: string
-  /** expanded: the link's text */
-  text: string
-  /** collapsed: the link's icon */
-  icon: string
-  /** expanded: plain text before the link */
-  prefix?: string
-  /** expanded: the link's accessible name, where the text alone isn't enough */
-  ariaLabel?: string
-  /** collapsed: the link's title and screen-reader label */
-  collapsedLabel: string
-  /** expanded: plain text after the link */
-  separator?: string
-}
-
-/** The app's sidebar: logo, main navigation, the Sign in link, the theme switch and the licence and source links. Collapses to icons only; on phones it is the slide-out menu. */
+/** The app's sidebar: the Build Bruh logo (with its name when expanded), main navigation, the signed-in user and their organisation switcher, or the Sign in link and the theme switch. Collapses to icons only; on phones it is the slide-out menu. */
 @Component({
   selector: 'bz-sidenav',
   template: `
     <aside class="w-full min-h-full box-border bg-base-100 border-r border-base-300 flex flex-col gap-6 px-4 py-5">
       <div class="flex items-center gap-2.5" [class.flex-col]="!sideNav.text">
         <a routerLink="/home" class="flex items-center gap-2.5 min-w-0 text-base-content no-underline" aria-label="Build Bruh home">
-          <span class="size-9 shrink-0 rounded-[10px] bg-primary text-primary-content flex items-center justify-center">
-            <span class="material-icons text-[20px]" aria-hidden="true">inventory_2</span>
-          </span>
+          <bz-logo class="size-9 shrink-0"/>
           @if (sideNav.text) {
             <span class="font-display font-extrabold text-lg tracking-tight">Build Bruh</span>
           }
@@ -53,7 +38,7 @@ interface FooterLink {
       </div>
 
       <nav aria-label="Main" class="flex flex-col gap-1">
-        @for (item of items; track item.path) {
+        @for (item of visibleItems(); track item.path) {
           <a [routerLink]="item.path" routerLinkActive ariaCurrentWhenActive="page" [attr.data-testid]="item.cyId" (click)="navigated.emit()"
              [attr.title]="sideNav.text ? null : item.label"
              class="flex items-center gap-3 min-h-11 px-3 rounded-[10px] text-base-content/70 font-medium no-underline
@@ -70,19 +55,84 @@ interface FooterLink {
       </nav>
 
       <div class="mt-auto flex flex-col gap-2">
-        <!-- not in Main: it isn't a page of data, and the spot can show the signed-in user later -->
-        <a routerLink="/login" routerLinkActive ariaCurrentWhenActive="page" data-testid="nav-sign-in" (click)="navigated.emit()"
-           [attr.title]="sideNav.text ? null : 'Sign in'"
-           class="flex items-center gap-3 min-h-11 px-3 rounded-[10px] text-base-content/70 font-medium no-underline
-                  hover:bg-base-200 hover:text-base-content
-                  aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary aria-[current=page]:font-semibold">
-          <span class="material-icons text-[20px]" aria-hidden="true">login</span>
-          @if (sideNav.text) {
-            <span>Sign in</span>
-          } @else {
-            <span class="sr-only">Sign in</span>
+        <!-- not in Main: it isn't a page of data. Nothing while the session is unknown, so Sign in doesn't flash for a signed-in user -->
+        @switch (sessionStatus) {
+          @case ('signedIn') {
+            <!-- the active organisation, switched in one click; just above the user -->
+            <div data-testid="nav-organisation" class="flex flex-col" [class.items-center]="!sideNav.text">
+              @if (activeOrganisationEntry(); as active) {
+                <div class="dropdown dropdown-top" [class.w-full]="sideNav.text">
+                  <button type="button" tabindex="0" data-testid="nav-organisation-trigger" aria-haspopup="true"
+                          [attr.title]="sideNav.text ? null : active.login"
+                          class="flex items-center gap-3 w-full min-h-11 px-3 rounded-[10px] text-base-content font-medium cursor-pointer
+                                 hover:bg-base-200" [class.justify-center]="!sideNav.text" [class.px-1]="!sideNav.text">
+                    @if (active.avatarUrl && failedAvatar() !== active.avatarUrl) {
+                      <img [src]="active.avatarUrl" alt="" class="size-7 shrink-0 rounded-md object-cover" (error)="failedAvatar.set(active.avatarUrl)"/>
+                    } @else {
+                      <span class="material-icons text-[24px] shrink-0" aria-hidden="true">groups</span>
+                    }
+                    @if (sideNav.text) {
+                      <span class="truncate text-left">{{ active.login }}</span>
+                      <span class="material-icons text-[20px] ml-auto shrink-0 text-base-content/70" aria-hidden="true">unfold_more</span>
+                    } @else {
+                      <span class="sr-only">{{ active.login }}</span>
+                    }
+                  </button>
+                  <ul tabindex="0" aria-label="Organisations"
+                      class="dropdown-content menu z-30 w-56 p-2 mb-1 rounded-[10px] bg-base-100 border border-base-content/20 shadow-md">
+                    @for (organisation of organisations; track organisation.login) {
+                      <li>
+                        <button type="button" data-testid="nav-organisation-option" (click)="chooseOrganisation(organisation.login, $event)"
+                                [attr.aria-current]="organisation.login === active.login ? 'true' : null"
+                                class="flex items-center gap-2 aria-[current=true]:bg-primary/10 aria-[current=true]:text-primary aria-[current=true]:font-semibold">
+                          @if (organisation.avatarUrl && failedAvatar() !== organisation.avatarUrl) {
+                            <img [src]="organisation.avatarUrl" alt="" class="size-5 shrink-0 rounded object-cover" (error)="failedAvatar.set(organisation.avatarUrl)"/>
+                          } @else {
+                            <span class="size-5 shrink-0" aria-hidden="true"></span>
+                          }
+                          <span class="truncate">{{ organisation.login }}</span>
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                </div>
+              } @else if (sideNav.text) {
+                <span class="px-3 text-sm text-base-content/70">No organisation</span>
+              } @else {
+                <span class="px-1 text-xs text-base-content/70 text-center">No organisation</span>
+              }
+            </div>
+            @if (user; as signedIn) {
+              <div data-testid="nav-user" class="flex items-center gap-3 min-h-11 px-3 rounded-[10px] text-base-content font-medium"
+                   [class.justify-center]="!sideNav.text" [class.px-1]="!sideNav.text" [attr.title]="sideNav.text ? null : displayName(signedIn)">
+                @if (signedIn.avatarUrl && failedAvatar() !== signedIn.avatarUrl) {
+                  <img [src]="signedIn.avatarUrl" alt="" class="size-7 shrink-0 rounded-full object-cover" (error)="failedAvatar.set(signedIn.avatarUrl)"/>
+                } @else {
+                  <span class="material-icons text-[24px] shrink-0" aria-hidden="true">person</span>
+                }
+                @if (sideNav.text) {
+                  <span class="truncate">{{ displayName(signedIn) }}</span>
+                } @else {
+                  <span class="sr-only">{{ displayName(signedIn) }}</span>
+                }
+              </div>
+            }
           }
-        </a>
+          @case ('signedOut') {
+            <a routerLink="/login" routerLinkActive ariaCurrentWhenActive="page" data-testid="nav-sign-in" (click)="navigated.emit()"
+               [attr.title]="sideNav.text ? null : 'Sign in'"
+               class="flex items-center gap-3 min-h-11 px-3 rounded-[10px] text-base-content/70 font-medium no-underline
+                      hover:bg-base-200 hover:text-base-content
+                      aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary aria-[current=page]:font-semibold">
+              <span class="material-icons text-[20px]" aria-hidden="true">login</span>
+              @if (sideNav.text) {
+                <span>Sign in</span>
+              } @else {
+                <span class="sr-only">Sign in</span>
+              }
+            </a>
+          }
+        }
         @if (sideNav.text) {
           <div class="text-xs font-semibold text-base-content/70 px-2">Theme</div>
         }
@@ -101,31 +151,10 @@ interface FooterLink {
             </button>
           }
         </div>
-        <div class="flex gap-1 text-xs text-base-content/70" [class.flex-col]="!sideNav.text" [class.items-center]="!sideNav.text"
-             [class.flex-wrap]="sideNav.text" [class.items-baseline]="sideNav.text" [class.px-2]="sideNav.text">
-          @for (link of footerLinks; track link.href) {
-            @if (sideNav.text) {
-              @if (link.prefix) {
-                <span>{{ link.prefix }}</span>
-              }
-              <a [href]="link.href" target="_blank" rel="noopener" [attr.aria-label]="link.ariaLabel"
-                 class="link link-hover font-medium">{{ link.text }}</a>
-              @if (link.separator) {
-                <span aria-hidden="true">{{ link.separator }}</span>
-              }
-            } @else {
-              <a [href]="link.href" target="_blank" rel="noopener" [attr.title]="link.collapsedLabel"
-                 class="flex items-center justify-center size-9 rounded-lg text-base-content/70 hover:bg-base-200 hover:text-base-content">
-                <span class="material-icons text-[18px]" aria-hidden="true">{{ link.icon }}</span>
-                <span class="sr-only">{{ link.collapsedLabel }}</span>
-              </a>
-            }
-          }
-        </div>
       </div>
     </aside>
   `,
-  imports: [RouterModule],
+  imports: [RouterModule, Logo],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SideNav {
@@ -133,6 +162,19 @@ export class SideNav {
   sideNav!: ISideNav
   @Input()
   theme!: Theme
+  /** the session's status and user, as the store holds them */
+  @Input()
+  sessionStatus!: SessionStatus
+  @Input()
+  user!: IUser | null
+  /** the user's organisations and the login of the active one */
+  @Input()
+  organisations: IOrganisation[] = []
+  @Input()
+  activeOrganisation: string | null = null
+  /** the login of the organisation chosen in the dropdown */
+  @Output()
+  organisationSelected = new EventEmitter<string>()
   @Output()
   toggleLabels = new EventEmitter<void>()
   @Output()
@@ -143,6 +185,30 @@ export class SideNav {
   /** the close button of the slide-out menu on phones */
   @Output()
   closeMenu = new EventEmitter<void>()
+
+  /** the avatar address that didn't load: the person icon takes its place */
+  readonly failedAvatar = signal<string | null>(null)
+
+  /** the active organisation: the one with the active login, else the first (there is always one when the user has any) */
+  activeOrganisationEntry(): IOrganisation | undefined {
+    return this.organisations.find((organisation) => organisation.login === this.activeOrganisation) ?? this.organisations[0]
+  }
+
+  /** the main items; the signed-in-only ones once the session is known to be signed in */
+  visibleItems(): NavItem[] {
+    return this.items.filter((item) => !item.signedInOnly || this.sessionStatus === 'signedIn')
+  }
+
+  /** Reports the choice and closes the dropdown, which a CSS dropdown only does when it loses the focus. */
+  chooseOrganisation(login: string, event: Event): void {
+    this.organisationSelected.emit(login)
+    ;(event.currentTarget as HTMLElement).blur()
+  }
+
+  /** the name, the login when the user has none */
+  displayName(user: IUser): string {
+    return user.name || user.login
+  }
 
   private readonly closeButton = viewChild<ElementRef<HTMLButtonElement>>('closeButton')
 
@@ -159,16 +225,7 @@ export class SideNav {
     {path: '/servers', label: 'Servers', icon: 'dns', cyId: 'nav-servers'},
     {path: '/projects', label: 'Projects', icon: 'folder', cyId: 'nav-projects'},
     {path: '/labels', label: 'Labels', icon: 'sell', cyId: 'nav-labels'},
-  ]
-
-  /** The licence and the source of the UI and the API (AGPL-3.0: whoever runs a modified version points these to their own source). */
-  readonly footerLinks: FooterLink[] = [
-    {href: 'https://github.com/esistegalaber/build-bruh-ui/blob/main/LICENSE', text: 'AGPL-3.0', icon: 'gavel',
-      collapsedLabel: 'License: AGPL-3.0', separator: '·'},
-    {href: 'https://github.com/esistegalaber/build-bruh-ui', text: 'UI', icon: 'code', prefix: 'Source:',
-      ariaLabel: 'UI source code', collapsedLabel: 'UI source code', separator: '·'},
-    {href: 'https://github.com/esistegalaber/build-bruh-api', text: 'API', icon: 'terminal',
-      ariaLabel: 'API source code', collapsedLabel: 'API source code'},
+    {path: '/tokens', label: 'Tokens', icon: 'key', cyId: 'nav-tokens', signedInOnly: true},
   ]
 
   readonly themes: { name: Theme, label: string, icon: string }[] = [

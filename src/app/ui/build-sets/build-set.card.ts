@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, input, output} from "@angular/core";
+import {ChangeDetectionStrategy, Component, computed, input, linkedSignal, output} from "@angular/core";
 import {RouterLink} from "@angular/router";
 import {IBuild, IBuildSet, ILabelDefinition} from "../../core";
 import {BuildSetSummary} from "../../build-sets/state/build-sets.model";
@@ -25,6 +25,10 @@ import {Loading} from '../loading'
           }
         </div>
         <div class="flex flex-wrap gap-2">
+          <button type="button" class="btn btn-sm btn-soft" [class.btn-active]="showJson()" [attr.aria-pressed]="showJson()"
+                  [disabled]="loadFailed() || buildSet() === null" (click)="showJson.set(!showJson())" data-testid="build-set-json-toggle">
+            <span class="material-icons text-[18px]" aria-hidden="true">data_object</span>JSON
+          </button>
           <a class="btn btn-sm btn-primary" [routerLink]="['/edit-build-set', name()]" data-testid="build-set-edit">
             <span class="material-icons text-[18px]" aria-hidden="true">edit</span>Edit
           </a>
@@ -42,6 +46,8 @@ import {Loading} from '../loading'
         </bb-empty-state>
       } @else if (buildSet() === null) {
         <bb-loading label="Loading builds…"></bb-loading>
+      } @else if (showJson()) {
+        <pre class="m-4 p-3 max-h-[32rem] overflow-auto rounded-box bg-base-200 text-xs" data-testid="build-set-json"><code>{{ json() }}</code></pre>
       } @else if (builds().length > 0) {
         <bb-builds-accordion [builds]="builds()" [labelDefinitions]="labelDefinitions()"></bb-builds-accordion>
       } @else {
@@ -66,6 +72,11 @@ export class BuildSetCard {
   readonly labelDefinitions = input<ILabelDefinition[]>([])
   /** Emits the name of the build set to delete. */
   readonly deleteBuildSet = output<string>()
+
+  /** Whether the API response is shown instead of the builds; view-only, and back to the builds when another set is selected. */
+  readonly showJson = linkedSignal<string, boolean>({source: this.name, computation: () => false})
+  /** The build set as the API returned it, pretty-printed. */
+  readonly json = computed(() => JSON.stringify(this.buildSet(), null, 2))
 
   readonly builds = computed((): IBuild[] => Object.values(this.buildSet()?.builds ?? {}))
 }

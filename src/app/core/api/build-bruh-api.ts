@@ -1140,7 +1140,7 @@ export interface components {
              * @example not-found
              * @enum {string}
              */
-            key?: "not-found" | "invalid-request";
+            key?: "not-found" | "invalid-request" | "unauthorized";
             /**
              * @description Generic description of the error key
              * @example No such data
@@ -1159,6 +1159,15 @@ export interface components {
         SortDirection: "ASC" | "DESC";
     };
     responses: {
+        /** @description No credential, an unknown or revoked token, an `Authorization` header that isn't a Bearer token, or a session without `X-Build-Bruh-Team` or for a Team the user isn't in (key `unauthorized`). */
+        Unauthorized: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["IExceptionInfo"];
+            };
+        };
         /** @description The requested data does not exist (key `not-found`). */
         NotFound: {
             headers: {
@@ -1244,6 +1253,7 @@ export interface operations {
                 };
             };
             400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthorized"];
         };
     };
     getBuild: {
@@ -1270,6 +1280,7 @@ export interface operations {
                     "application/json": components["schemas"]["IBuild"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -1311,6 +1322,7 @@ export interface operations {
                 };
             };
             400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -1336,6 +1348,7 @@ export interface operations {
                     "application/json": components["schemas"]["IBuildSearchResult"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
         };
     };
     currentBuildNumber: {
@@ -1367,6 +1380,7 @@ export interface operations {
                     "application/json": components["schemas"]["IBuildNumber"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
         };
     };
     nextBuildNumber: {
@@ -1391,6 +1405,7 @@ export interface operations {
                     "application/json": components["schemas"]["IBuildNumber"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
         };
     };
     setBuildNumber: {
@@ -1415,6 +1430,7 @@ export interface operations {
                     "application/json": components["schemas"]["IBuildNumber"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
         };
     };
     listServers: {
@@ -1435,6 +1451,7 @@ export interface operations {
                     "application/json": components["schemas"]["IServer"][];
                 };
             };
+            401: components["responses"]["Unauthorized"];
         };
     };
     updateServer: {
@@ -1459,6 +1476,7 @@ export interface operations {
                     "application/json": components["schemas"]["IServer"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -1480,6 +1498,7 @@ export interface operations {
                     "application/json": components["schemas"]["IProject"][];
                 };
             };
+            401: components["responses"]["Unauthorized"];
         };
     };
     activateProject: {
@@ -1506,6 +1525,7 @@ export interface operations {
                     "application/json": components["schemas"]["IProject"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -1533,6 +1553,7 @@ export interface operations {
                     "application/json": components["schemas"]["IProject"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -1560,6 +1581,7 @@ export interface operations {
                     "application/json": components["schemas"]["IBranch"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -1587,6 +1609,7 @@ export interface operations {
                     "application/json": components["schemas"]["IBranch"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -1608,6 +1631,7 @@ export interface operations {
                     "application/json": components["schemas"]["IBuildBruhStats"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
         };
     };
     getSearchData: {
@@ -1628,6 +1652,7 @@ export interface operations {
                     "application/json": components["schemas"]["ISearchData"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
         };
     };
     listBuildSets: {
@@ -1648,6 +1673,7 @@ export interface operations {
                     "application/json": components["schemas"]["IBuildSetTemplate"][];
                 };
             };
+            401: components["responses"]["Unauthorized"];
         };
     };
     saveBuildSet: {
@@ -1673,6 +1699,7 @@ export interface operations {
                 };
             };
             400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthorized"];
         };
     };
     listBuildSetNames: {
@@ -1693,6 +1720,7 @@ export interface operations {
                     "application/json": string[];
                 };
             };
+            401: components["responses"]["Unauthorized"];
         };
     };
     getBuildSet: {
@@ -1719,6 +1747,7 @@ export interface operations {
                     "application/json": components["schemas"]["IBuildSetTemplate"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -1744,6 +1773,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["Unauthorized"];
         };
     };
     resolveBuildSet: {
@@ -1770,6 +1800,7 @@ export interface operations {
                     "application/json": components["schemas"]["IBuildSet"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -1795,6 +1826,7 @@ export interface operations {
                     "application/json": components["schemas"]["IBuildSet"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
         };
     };
     createDeployment: {
@@ -1820,6 +1852,7 @@ export interface operations {
                 };
             };
             400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthorized"];
         };
     };
     currentDeployment: {
@@ -1846,6 +1879,7 @@ export interface operations {
                     "application/json": components["schemas"]["IDeployment"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -1887,6 +1921,7 @@ export interface operations {
                 };
             };
             400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -1912,6 +1947,7 @@ export interface operations {
                     "application/json": components["schemas"]["IDeploymentSearchResult"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
         };
     };
     listLabelDefinitions: {
@@ -1932,6 +1968,7 @@ export interface operations {
                     "application/json": components["schemas"]["ILabelDefinition"][];
                 };
             };
+            401: components["responses"]["Unauthorized"];
         };
     };
     getLabelDefinition: {
@@ -1958,6 +1995,7 @@ export interface operations {
                     "application/json": components["schemas"]["ILabelDefinition"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -1993,6 +2031,7 @@ export interface operations {
                 };
             };
             400: components["responses"]["InvalidRequest"];
+            401: components["responses"]["Unauthorized"];
         };
     };
     deleteLabelDefinition: {
@@ -2017,6 +2056,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["Unauthorized"];
         };
     };
     listLabelViolations: {
@@ -2037,6 +2077,7 @@ export interface operations {
                     "application/json": components["schemas"]["ILabelViolation"][];
                 };
             };
+            401: components["responses"]["Unauthorized"];
         };
     };
     getLabelSettings: {
@@ -2057,6 +2098,7 @@ export interface operations {
                     "application/json": components["schemas"]["ILabelSettings"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
         };
     };
     saveLabelSettings: {
@@ -2081,6 +2123,7 @@ export interface operations {
                     "application/json": components["schemas"]["ILabelSettings"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
         };
     };
 }

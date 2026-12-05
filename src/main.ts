@@ -12,12 +12,15 @@ import {appRoutes} from "./app/app.routes";
 import {provideEffects} from "@ngrx/effects";
 import {StatsEffects} from "./app/core/state/stats/stats.effects";
 import {ProjectEffects} from "./app/core/state/projects/project.effects";
-import {provideHttpClient} from "@angular/common/http";
+import {provideHttpClient, withInterceptors} from "@angular/common/http";
+import {teamInterceptor} from "./app/core/team.interceptor";
 import {provideStoreDevtools} from "@ngrx/store-devtools";
 import {serversReducer} from "./app/core/state/servers/server.reducer";
 import {ServerEffects} from "./app/core/state/servers/server.effects";
 import {labelsReducer} from "./app/core/state/labels/label.reducer";
 import {LabelEffects} from "./app/core/state/labels/label.effects";
+import {sessionReducer} from "./app/core/state/session/session.reducer";
+import {SessionEffects} from "./app/core/state/session/session.effects";
 
 if (environment.production) {
   enableProdMode();
@@ -31,11 +34,12 @@ bootstrapApplication(AppComponent, {
       'nav': navReducer,
       'projects': projectsReducer,
       'servers': serversReducer,
-      'labels': labelsReducer
+      'labels': labelsReducer,
+      'session': sessionReducer
     }),
-    provideEffects(StatsEffects, ProjectEffects, ServerEffects, LabelEffects),
+    provideEffects(StatsEffects, ProjectEffects, ServerEffects, LabelEffects, SessionEffects),
     provideStoreDevtools({maxAge: 25, logOnly: environment.production}),
     provideRouter(appRoutes),
-    provideHttpClient()
+    provideHttpClient(withInterceptors([teamInterceptor]))
   ]
 }).catch(err => console.error(err));

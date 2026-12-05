@@ -10,8 +10,9 @@ Structure: one folder per feature (`builds/`, `build-sets/`, …) with a routed 
 - **Store state is frozen in dev mode.** Never mutate what came from the store; reducers and selectors build new objects.
 - **Feature state is registered lazily** in the feature's route `providers` (`provideState`, `provideEffects`), not in `main.ts`.
 - **HTTP only in effects** (and data-loading guards), with relative `/api/v1/...` URLs; failures map to `AlertActions.backendErrorOccurred`.
-- **Generated API types:** never edit `api/build-bruh-api.yaml` or `src/app/core/api/build-bruh-api.ts`; regenerate the types with `npm run api:generate` (CI runs `npm run api:check`). `core/state/model.ts` builds the app's models from them.
+- **Generated API types:** never edit the contract copies `api/build-bruh-api.yaml` and `api/build-bruh-user.yaml`, or their generated `src/app/core/api/build-bruh-api.ts` and `build-bruh-user.ts`; regenerate the types with `npm run api:generate` (CI runs `npm run api:check`). `core/state/model.ts` builds the app's models from them.
 - **Forms use Signal Forms**, not `ngModel` or Reactive Forms. Edit a draft (`storeDraft` in `ui/forms/store-draft.ts`, or a `linkedSignal`), keep the form model flat (array items from the store are frozen and make it throw), bind `<select>` to text fields only, and use schema rules (`min()`, `required()`) instead of attributes on `[formField]` elements.
+- **`/api/v1` calls get `X-Build-Bruh-Team` from `teamInterceptor`** (and a 401 from them signs out and opens `/login?expired`), so never set the header in effects. Every page but `login` sits behind `signedInGuard`; the app-wide loads run on `sessionLoaded` (`SessionEffects`), not in `AppComponent`.
 - **Links to `/api/auth/...` are plain `href`s**, never `routerLink`: the sign-in redirect must be a full-page navigation, or the router handles the URL inside the app.
 - **Buttons inside a `<form>` need an explicit `type`**, or they submit the form as well.
 - **`@for` tracks by a stable key** (`track build.id`), never by the object.
