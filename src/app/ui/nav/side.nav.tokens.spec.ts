@@ -29,14 +29,14 @@ describe('SideNav Tokens item', () => {
   }
 
   // TC10
-  it('shows Tokens after Labels, linking to /tokens with the key icon, when signed in', async () => {
+  it('shows Tokens after Projects, linking to /tokens with the key icon, when signed in', async () => {
     await render('signedIn')
     expect(byTestId('nav-tokens'), 'the Tokens item').toBeTruthy()
     expect(byTestId('nav-tokens').tagName).toBe('A')
     expect(byTestId('nav-tokens').getAttribute('href')).toBe('/tokens')
     expect(byTestId('nav-tokens').closest('nav[aria-label="Main"]'), 'inside the Main navigation').not.toBeNull()
     expect(byTestId('nav-tokens').querySelector('.material-icons')?.textContent?.trim()).toBe('key')
-    expect(mainLabels()).toEqual(['Home', 'Build Sets', 'Builds', 'Deployments', 'Servers', 'Projects', 'Labels', 'Tokens'])
+    expect(mainLabels()).toEqual(['Home', 'Build Sets', 'Builds', 'Deployments', 'Servers', 'Projects', 'Tokens'])
   })
 
   // TC10

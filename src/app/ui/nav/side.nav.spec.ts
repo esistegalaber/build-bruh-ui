@@ -36,9 +36,9 @@ describe('SideNav', () => {
   it('shows the logo text and a label for every page', async () => {
     await render(true)
     expect(el().textContent).toContain('Build Bruh')
-    const labels = ['nav-home', 'nav-build-sets', 'nav-builds', 'nav-deployments', 'nav-servers', 'nav-projects', 'nav-labels']
+    const labels = ['nav-home', 'nav-build-sets', 'nav-builds', 'nav-deployments', 'nav-servers', 'nav-projects']
       .map((id) => byTestId(id).querySelector('span:last-child')?.textContent?.trim())
-    expect(labels).toEqual(['Home', 'Build Sets', 'Builds', 'Deployments', 'Servers', 'Projects', 'Labels'])
+    expect(labels).toEqual(['Home', 'Build Sets', 'Builds', 'Deployments', 'Servers', 'Projects'])
     expect(el().querySelectorAll('.sr-only')).toHaveLength(0)
   })
 
@@ -132,12 +132,21 @@ describe('SideNav', () => {
     })
   })
 
+  // data-contract-copy TC2
+  it('has no Labels item in the Main navigation', async () => {
+    await render(true)
+    const main = el().querySelector('nav[aria-label="Main"]') as HTMLElement
+    expect(byTestId('nav-labels'), 'the Labels item').toBeNull()
+    expect(Array.from(main.querySelectorAll('a')).map((a) => a.getAttribute('href'))).not.toContain('/labels')
+    expect(Array.from(main.querySelectorAll('a')).map((a) => a.textContent)).not.toContainEqual(expect.stringContaining('Labels'))
+  })
+
   // TC5 (guard)
-  it('keeps exactly the seven pages in the Main navigation, in order', async () => {
+  it('keeps exactly the six pages in the Main navigation, in order', async () => {
     await render(true)
     const main = el().querySelector('nav[aria-label="Main"]') as HTMLElement
     const labels = Array.from(main.querySelectorAll('a')).map((a) => a.querySelector('span:last-child')?.textContent?.trim())
-    expect(labels).toEqual(['Home', 'Build Sets', 'Builds', 'Deployments', 'Servers', 'Projects', 'Labels'])
+    expect(labels).toEqual(['Home', 'Build Sets', 'Builds', 'Deployments', 'Servers', 'Projects'])
   })
 
   describe('sign in link', () => {

@@ -1,7 +1,7 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing'
 import {BuildTemplateForm} from './build-template.form'
 import {EditableBuildTemplate, IProject} from '../../core'
-import {someLabelDefinitions, someProjects} from '../../../testing/data'
+import {someProjects} from '../../../testing/data'
 import {deepFreeze} from '../../../testing/freeze'
 import {TYPING_PAUSE_MS} from '../../ui/forms/store-draft'
 
@@ -10,9 +10,15 @@ describe('BuildTemplateForm', () => {
   let fixture: ComponentFixture<BuildTemplateForm>
   let updated: EditableBuildTemplate[]
   const byTestId = <T extends HTMLElement = HTMLElement>(id: string) => fixture.nativeElement.querySelector(`[data-testid="${id}"]`) as T
-  const rowWith = (template: Partial<EditableBuildTemplate>) => deepFreeze({
-    project: backend, projectSelected: true, branch: backend.branches[0], buildNumber: null, labels: {}, ...structuredClone(template)
-  } as EditableBuildTemplate)
+  /**
+   * A row as the store sends it. Before the data contract a row had `labels`; it is kept here readable but not as an
+   * own enumerable property, so the form renders either way and still has to leave labels out of the rows it reports.
+   */
+  const rowWith = (template: Partial<EditableBuildTemplate>) => {
+    const row = {project: backend, projectSelected: true, branch: backend.branches[0], buildNumber: null, ...structuredClone(template)}
+    Object.defineProperty(row, 'labels', {value: {}, enumerable: false})
+    return deepFreeze(row as unknown as EditableBuildTemplate)
+  }
 
   async function render(template: Partial<EditableBuildTemplate>) {
     fixture = TestBed.createComponent(BuildTemplateForm)
@@ -31,12 +37,11 @@ describe('BuildTemplateForm', () => {
     await fixture.whenStable()
   }
 
-  it('shows an included project with its branch, build number and label filter', async () => {
-    await render({buildNumber: 9, labels: {'integration-test': 'ok'}})
+  it('shows an included project with its branch and build number', async () => {
+    await render({buildNumber: 9})
     expect(byTestId<HTMLInputElement>('project-toggle').checked).toBe(true)
     expect(byTestId<HTMLSelectElement>('template-branch-select').selectedOptions[0].textContent?.trim()).toBe('main')
     expect(byTestId<HTMLInputElement>('template-build-number').value).toBe('9')
-    expect(byTestId<HTMLInputElement>('template-labels').value).toBe('integration-test=ok')
     expect(byTestId('template-pinned')).toBeTruthy()
   })
 
@@ -68,14 +73,32 @@ describe('BuildTemplateForm', () => {
     expect(removed.map((p) => p.name)).toEqual(['backend'])
   })
 
-  it('reports a new branch and label filter as new rows, without changing its input', async () => {
+  it('reports a new branch as a new row, without changing its input', async () => {
     await render({})
     await change(byTestId('template-branch-select'), 'next')
-    expect(updated.at(-1)?.branch?.name).toBe('next')
-    await change(byTestId('template-labels'), 'integration-test = ok, release.name=Analog-Amoeba')
-    expect(updated.at(-1)).toMatchObject({branch: {name: 'next'}, labels: {'integration-test': 'ok', 'release.name': 'Analog-Amoeba'}})
-    expect(updated).toHaveLength(2)
+    expect(updated).toHaveLength(1)
+    expect(updated.at(-1)).toMatchObject({branch: {name: 'next'}})
     expect(fixture.componentInstance.template().branch?.name).toBe('main')
+  })
+
+  // data-contract-copy TC4
+  it('has no label filter input and no label hints', async () => {
+    await render({buildNumber: 9})
+    expect(byTestId('template-labels'), 'the label filter input').toBeNull()
+    expect(byTestId('template-label-hints'), 'the label hints').toBeNull()
+    expect(fixture.nativeElement.querySelector('[placeholder="key=value"]'), 'a key=value input').toBeNull()
+    expect(fixture.nativeElement.querySelector('[aria-label*="Label filter"]'), 'a label filter by its aria-label').toBeNull()
+  })
+
+  // data-contract-copy TC4
+  it('reports rows without labels', async () => {
+    await render({})
+    await change(byTestId('template-branch-select'), 'next')
+    await change(byTestId('template-build-number'), '7')
+    expect(updated.length).toBeGreaterThan(0)
+    for (const row of updated) {
+      expect(Object.keys(row), 'the keys of the reported row').not.toContain('labels')
+    }
   })
 
   it('reports a typed build number once typing has paused, or when the field is left', async () => {
@@ -111,14 +134,5 @@ describe('BuildTemplateForm', () => {
     expect(byTestId<HTMLSelectElement>('template-branch-select').value).toBe('next')
     expect(byTestId<HTMLInputElement>('template-build-number').value).toBe('3')
     expect(updated).toHaveLength(0)
-  })
-
-  it('points out label filters that don\'t fit their definition', async () => {
-    await render({labels: {'integration-test': 'passed', 'part-of-build-set': 'main'}})
-    expect(byTestId('template-label-hints')).toBeNull()
-    fixture.componentRef.setInput('labelDefinitions', someLabelDefinitions())
-    await fixture.whenStable()
-    expect(byTestId('template-label-hints').textContent?.trim()).toContain('integration-test=passed: expected one of ok, broken')
-    expect(byTestId('template-label-hints').querySelectorAll('li')).toHaveLength(1)
   })
 })

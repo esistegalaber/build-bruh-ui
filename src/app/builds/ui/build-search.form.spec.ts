@@ -4,16 +4,15 @@ import {TYPING_PAUSE_MS} from '../../ui/forms/store-draft'
 import {INITIAL_BUILD_SEARCH} from '../state/builds.reducer'
 import {IBuildSearchParams, ISearchData} from '../../core'
 import {deepFreeze} from '../../../testing/freeze'
-import {someLabelDefinitions} from '../../../testing/data'
-
 
 describe('BuildSearchForm', () => {
-  const available: ISearchData = {
+  const available = {
     projectNames: ['backend', 'frontend'],
     projectBranches: {backend: ['main', 'next'], frontend: ['main']},
+    // the label lists are what the API sent before the data contract; the form must offer nothing from them
     labelKeys: ['part-of-build-set', 'Revision', 'release.name'],
-    labelDefinitions: someLabelDefinitions()
-  }
+    labelDefinitions: []
+  } as ISearchData
   let fixture: ComponentFixture<BuildSearchForm>
   let updates: IBuildSearchParams[]
   let resets: number
@@ -92,31 +91,6 @@ describe('BuildSearchForm', () => {
     expect(byTestId<HTMLSelectElement>('project-select').value).toBe('')
     expect(byTestId<HTMLInputElement>('min-build-number-input').value).toBe('')
     expect(updates).toHaveLength(0)
-  })
-
-  it('adds a label filter only with both key and value, and then clears the inputs', async () => {
-    await render()
-    const add = () => byTestId<HTMLButtonElement>('label-add')
-    expect(add().disabled).toBe(true)
-    // a key without a definition takes any text
-    await type('label-key-input', 'release.name')
-    expect(add().disabled).toBe(true)
-    await type('label-value-input', ' Analog-Amoeba ')
-    expect(add().disabled).toBe(false)
-    add().click()
-    await fixture.whenStable()
-    expect(updates.at(-1)?.labels).toEqual({'release.name': 'Analog-Amoeba'})
-    expect(byTestId<HTMLInputElement>('label-key-input').value).toBe('')
-    expect(byTestId<HTMLInputElement>('label-value-input').value).toBe('')
-  })
-
-  it('shows the label filters as chips, by their definition, and removes one', async () => {
-    await render({labels: {'integration-test': 'ok', 'smoke': 'ok'}})
-    expect(byTestId('search-label').textContent).toContain('Integration test = ok')
-    expect(byTestId('label-chip').classList).toContain('badge-success')
-    byTestId('search-label-remove').click()
-    await fixture.whenStable()
-    expect(updates.at(-1)?.labels).toEqual({'smoke': 'ok'})
   })
 
   it('reloads with the current search, once per click', async () => {
@@ -221,44 +195,25 @@ describe('BuildSearchForm', () => {
     })
   })
 
-  it('suggests the keys in use and the defined ones, once each', async () => {
+  // data-contract-copy TC4
+  it('has no label key or value inputs, and no way to add a label filter', async () => {
     await render()
-    const options = Array.from(byTestId('label-key-suggestions').querySelectorAll('option')).map((o) => o.value)
-    expect(options).toEqual(['integration-test', 'jenkins-build', 'part-of-build-set', 'release.name', 'revision'])
-    expect(byTestId('label-key-input').getAttribute('list')).toBe('bb-label-keys')
+    for (const id of ['label-key-input', 'label-value-input', 'label-add', 'label-key-suggestions', 'label-value-hint', 'search-label']) {
+      expect(byTestId(id), id).toBeNull()
+    }
+    expect(fixture.nativeElement.querySelector('datalist'), 'a datalist of label keys').toBeNull()
+    expect(fixture.nativeElement.textContent).not.toContain('Label')
   })
 
-  it('offers the values of an enum key to choose from, with a hint', async () => {
-    await render()
-    await type('label-key-input', 'Integration-Test')
-    const values = Array.from(byTestId<HTMLSelectElement>('label-value-input').options).map((o) => o.value)
-    expect(values).toEqual(['', 'ok', 'broken'])
-    expect(byTestId('label-value-hint').textContent).toBe('Integration test: one of ok, broken')
-    const select = byTestId<HTMLSelectElement>('label-value-input')
-    select.value = 'broken'
-    select.dispatchEvent(new Event('input'))
-    select.dispatchEvent(new Event('change'))
+  // data-contract-copy TC4
+  it('searches without labels', async () => {
+    await render({project: 'backend'})
+    byTestId('search-reload').click()
     await fixture.whenStable()
-    byTestId<HTMLButtonElement>('label-add').click()
-    await fixture.whenStable()
-    expect(updates.at(-1)?.labels).toEqual({'Integration-Test': 'broken'})
-  })
-
-  it('marks a value that can\'t match a defined key, and doesn\'t add it', async () => {
-    await render()
-    await type('label-key-input', 'revision')
-    expect(byTestId('label-value-hint').classList).not.toContain('text-error')
-    await type('label-value-input', 'abc')
-    expect(byTestId('label-value-hint').textContent).toBe('Revision: a value matching [0-9a-f]{64}')
-    expect(byTestId('label-value-hint').classList).toContain('text-error')
-    expect(byTestId<HTMLButtonElement>('label-add').disabled).toBe(true)
-  })
-
-  it('takes any value for a key without a definition, without a hint', async () => {
-    await render()
-    await type('label-key-input', 'part-of-build-set')
-    await type('label-value-input', 'main')
-    expect(byTestId('label-value-hint')).toBeNull()
-    expect(byTestId<HTMLButtonElement>('label-add').disabled).toBe(false)
+    await choose('project-select', 'frontend')
+    expect(updates).toHaveLength(2)
+    for (const search of updates) {
+      expect(Object.keys(search), 'the keys of the search').not.toContain('labels')
+    }
   })
 })

@@ -5,15 +5,17 @@ import {RecentDeployments} from './recent-deployments'
 import {HomeBuildSets} from './home-build-sets'
 import {build, someServers} from '../../../testing/data'
 import {inTimeZone} from '../../../testing/timezone'
-import {IDeployment} from '../../core'
+import {IBuildStats, IDeployment} from '../../core'
 
 const byTestId = (el: HTMLElement, id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement
 const text = (el: HTMLElement | null) => el?.textContent?.replace(/\s+/g, ' ').trim()
 
 describe('StatCards', () => {
-  it('shows projects, branches, builds and labels', async () => {
+  // data-contract-copy TC5
+  it('shows projects, branches and builds, and no labels card', async () => {
     const fixture = TestBed.createComponent(StatCards)
-    fixture.componentRef.setInput('stats', {numberOfProjects: 4, numberOfBranches: 14, numberOfBuilds: 90, numberOfLabels: 273, numberOfDeploys: 0})
+    // numberOfLabels is what the API sent before the data contract: no card may show it
+    fixture.componentRef.setInput('stats', {numberOfProjects: 4, numberOfBranches: 14, numberOfBuilds: 90, numberOfLabels: 273, numberOfDeploys: 0} as unknown as IBuildStats)
     await fixture.whenStable()
     const el = fixture.nativeElement as HTMLElement
     const card = (key: string) => [
@@ -23,15 +25,18 @@ describe('StatCards', () => {
     expect(card('projects')).toEqual(['4', 'Projects'])
     expect(card('branches')).toEqual(['14', 'Branches'])
     expect(card('builds')).toEqual(['90', 'Builds'])
-    expect(card('labels')).toEqual(['273', 'Labels'])
+    expect(Array.from(el.querySelectorAll('[data-testid^="stat-"]')).map((card) => card.getAttribute('data-testid')))
+      .toEqual(['stat-projects', 'stat-branches', 'stat-builds'])
+    expect(byTestId(el, 'stat-labels'), 'the labels card').toBeNull()
+    expect(text(el)).not.toContain('Labels')
   })
 })
 
 describe('RecentDeployments', () => {
   const deployment = (id: number, serverName: string, builds: number): IDeployment => ({
-    id, serverName, deployedAt: new Date(Date.now() - 2 * 24 * 3600 * 1000).toISOString(), labels: [],
+    id, serverName, deployedAt: new Date(Date.now() - 2 * 24 * 3600 * 1000).toISOString(),
     builds: Array.from({length: builds}, (_, i) => build(100 + i, `service-${i + 1}`, 'main', i + 1))
-  })
+  } as IDeployment)
 
   async function render(deployments: IDeployment[] | null) {
     TestBed.configureTestingModule({providers: [provideRouter([])]})
