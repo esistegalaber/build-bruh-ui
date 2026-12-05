@@ -73,7 +73,7 @@ describe('BuildSetCard', () => {
     expect(byTestId('build-set-empty')).toBeNull()
   })
 
-  // show-data TC4 (guard)
+  // show-data TC4 (guard); name-row-toggle-by-data TC2 (the toggle's aria-label)
   it('still shows its builds through the accordion when they carry data', async () => {
     await render({name: 'main', builds: {
       backend: build(9, 'backend', 'main', 9, {revision: 'abc', tests: {status: 'ok'}}),
@@ -82,7 +82,7 @@ describe('BuildSetCard', () => {
     const card = byTestId('build-set-card')
     expect(card.querySelector('bb-builds-accordion'), 'the builds accordion').toBeTruthy()
     expect(card.querySelectorAll('[data-testid=build-row]')).toHaveLength(2)
-    expect(byTestId('build-9').getAttribute('aria-label')).toBe('Show the labels of backend main #9')
+    expect(byTestId('build-9').getAttribute('aria-label')).toBe('Show the data of backend main #9')
     expect(byTestId('build-40')).toBeTruthy()
     expect(byTestId('build-set-empty')).toBeNull()
   })

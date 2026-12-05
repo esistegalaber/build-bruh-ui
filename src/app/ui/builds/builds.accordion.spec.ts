@@ -55,9 +55,10 @@ describe('BuildsAccordion', () => {
     expect(rows()[0].querySelector('dd')?.textContent?.trim()).toBe('10')
   })
 
-  it('labels the expand checkbox for screen readers', async () => {
+  // TC1
+  it('names the expand checkbox after the data it shows, for screen readers', async () => {
     const {el} = await render([buildWith(10)])
-    expect(el.querySelector('[data-testid=build-10]')?.getAttribute('aria-label')).toBe('Show the labels of backend main #10')
+    expect(el.querySelector('[data-testid=build-10]')?.getAttribute('aria-label')).toBe('Show the data of backend main #10')
   })
 
   // data-contract-copy TC3
