@@ -5,7 +5,6 @@ import {IBuildSet, IBuildSetTemplate} from "../../core";
 export const FEATURE_EDIT_BUILD_SET = 'edit-build-set'
 export const NAV_PROJECTS: string = 'projects'
 export const NAV_BRANCHES: string = 'branches'
-export const NAV_LABELS: string = 'labels'
 export const NAV_VERIFICATION: string = 'verification'
 
 /**
