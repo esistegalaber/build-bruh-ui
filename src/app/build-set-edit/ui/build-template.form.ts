@@ -1,8 +1,8 @@
-import {ChangeDetectionStrategy, Component, computed, input, output} from '@angular/core'
+import {ChangeDetectionStrategy, Component, computed, effect, input, output} from '@angular/core'
 import {debounce, form, FormField, min} from '@angular/forms/signals'
-import {EditableBuildTemplate, ILabelDefinition, IProject, labelProblems} from '../../core'
+import {EditableBuildTemplate, IProject} from '../../core'
 import {storeDraft, TYPING_PAUSE_MS} from '../../ui/forms/store-draft'
-import {formatLabels, parseLabels} from '../state/utils'
+import {jsonObjectRule, parseData, TypedData} from '../../ui/forms/json-data'
 
 /**
  * What a row edits, flat: Signal Forms mark objects inside arrays to track them, and the store's
@@ -13,13 +13,14 @@ interface RowFields {
   branch: string
   /** empty for the latest */
   buildNumber: number | null
-  /** the label filter as text: key=value, key=value */
-  labels: string
+  /** the data filter as typed: empty, or JSON */
+  data: string
 }
 
 /**
- * One project of the build set as a compact row: switch, name, and, when the project is included, its branch,
- * build number (empty: the latest) and label filter. An excluded project is a single muted line.
+ * One project of the build set as a compact row: switch, name, and, when the project is included, its branch
+ * and build number (empty: the latest), and its data filter as JSON text. An excluded project is a single muted line.
+ * The row is only reported while the data filter is empty or a JSON object; `dataInvalid` says when it isn't.
  * Edits a draft of the row (see storeDraft); every change goes out as a new row, the input stays untouched.
  */
 @Component({
@@ -47,19 +48,14 @@ interface RowFields {
         <input class="input input-sm w-24 font-mono" type="number" placeholder="latest" data-testid="template-build-number"
                [attr.aria-label]="'Build number of ' + row.project.name + ', empty for the latest'"
                [formField]="rowForm.buildNumber">
-        <input class="input input-sm w-36 grow sm:grow-0" type="text" placeholder="key=value" data-testid="template-labels"
-               [attr.aria-label]="'Label filter of ' + row.project.name + ', as key=value, key=value'"
-               [formField]="rowForm.labels">
-        @if (labelHints().length > 0) {
-          <!-- the API rejects such a template when label validation is strict, and no build could match it anyway -->
-          <ul class="basis-full text-xs text-base-content/80 sm:ps-12" role="status" data-testid="template-label-hints">
-            @for (hint of labelHints(); track hint) {
-              <li class="flex items-center gap-1">
-                <span class="material-icons text-[14px] text-warning" aria-hidden="true">warning</span>{{ hint }}
-              </li>
-            }
-          </ul>
-        }
+        <div class="flex w-full flex-col gap-1">
+          <textarea rows="2" class="textarea textarea-sm w-full font-mono" placeholder='Data filter (JSON), such as {"qa": "passed"}'
+                    data-testid="template-data" [attr.aria-label]="'Data filter of ' + row.project.name + ' (JSON)'"
+                    [formField]="rowForm.data"></textarea>
+          @if (dataError(); as message) {
+            <p class="text-xs text-error" role="alert" data-testid="template-data-error">{{ message }}</p>
+          }
+        </div>
       } @else {
         <span class="w-[25.5rem] max-w-full text-sm">Not included</span>
       }
@@ -70,27 +66,27 @@ interface RowFields {
 })
 export class BuildTemplateForm {
   readonly template = input.required<EditableBuildTemplate>()
-  /** Label definitions, to point out label filters that no build could match */
-  readonly labelDefinitions = input<ILabelDefinition[]>([])
   readonly templateUpdated = output<EditableBuildTemplate>()
   readonly projectAdded = output<IProject>()
   readonly projectRemoved = output<IProject>()
+  /** Whether the data filter is no JSON object: such a row isn't reported, and the build set can't be saved. */
+  readonly dataInvalid = output<boolean>()
 
-  /** The label filters that don't fit their definition, e.g. "integration-test=passed: expected one of ok, broken" */
-  readonly labelHints = computed(() => labelProblems(this.template().labels, this.labelDefinitions(), 'BUILD'))
-
+  private readonly typedData = new TypedData()
   private readonly fieldsFromStore = computed((): RowFields => {
     const row = this.template()
-    return {branch: row.branch?.name ?? '', buildNumber: row.buildNumber, labels: formatLabels(row.labels)}
+    return {branch: row.branch?.name ?? '', buildNumber: row.buildNumber, data: this.typedData.textFor(row.data)}
   })
-  private readonly draft = storeDraft(() => this.fieldsFromStore(), (fields) => this.templateUpdated.emit(this.toRow(fields)))
+  private readonly draft = storeDraft(() => this.fieldsFromStore(), (fields) => this.report(fields))
+  readonly dataError = computed(() => this.rowForm.data().errors()[0]?.message)
   readonly rowForm = form(this.draft.model, (fields) => {
+    jsonObjectRule(fields.data)
     // a build number typed quickly is verified once, not once per keystroke
     debounce(fields.buildNumber, TYPING_PAUSE_MS)
     min(fields.buildNumber, 1)
-    // a label filter counts once it is complete: when the field is left
-    debounce(fields.labels, 'blur')
   })
+
+  private readonly reportValidity = effect(() => this.dataInvalid.emit(this.rowForm.data().invalid()))
 
   projectSelection(): void {
     const row = this.template()
@@ -101,13 +97,17 @@ export class BuildTemplateForm {
     }
   }
 
-  private toRow(fields: RowFields): EditableBuildTemplate {
+  private report(fields: RowFields): void {
     const row = this.template()
-    return {
-      ...row,
-      branch: row.project.branches.find((b) => b.name === fields.branch) ?? null,
-      buildNumber: fields.buildNumber,
-      labels: parseLabels(fields.labels)
+    this.typedData.typed(fields.data, row.data)
+    const parsed = parseData(fields.data)
+    if (parsed.ok) {
+      this.templateUpdated.emit({
+        ...row,
+        branch: row.project.branches.find((b) => b.name === fields.branch) ?? null,
+        buildNumber: fields.buildNumber,
+        data: parsed.data
+      })
     }
   }
 }

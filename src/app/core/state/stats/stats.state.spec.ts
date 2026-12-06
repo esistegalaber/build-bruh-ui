@@ -6,7 +6,7 @@ describe('statsReducer', () => {
   })
 
   it('takes the loaded stats', () => {
-    const stats = {numberOfProjects: 4, numberOfBranches: 14, numberOfBuilds: 90, numberOfLabels: 273, numberOfDeploys: 0}
+    const stats = {numberOfProjects: 4, numberOfBranches: 14, numberOfBuilds: 90, numberOfDeploys: 0}
     expect(statsReducer(EMPTY_BUILD_STATS, buildStatsLoaded({stats}))).toEqual(stats)
   })
 })

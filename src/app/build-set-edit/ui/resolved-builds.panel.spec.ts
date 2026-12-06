@@ -10,7 +10,7 @@ describe('ResolvedBuildsPanel', () => {
   function template(id: number, name: string, selected: boolean, branchName: string | null, buildNumber: number | null = null): EditableBuildTemplate {
     return {
       project: project(id, name, [branch(id, 'main', id)]), projectSelected: selected,
-      branch: branchName ? branch(id, branchName, id) : null, buildNumber, labels: {}
+      branch: branchName ? branch(id, branchName, id) : null, buildNumber
     }
   }
 
@@ -25,8 +25,8 @@ describe('ResolvedBuildsPanel', () => {
     await render(
       [template(1, 'backend', true, 'main', 9), template(2, 'frontend', true, 'main')],
       [
-        {id: 9, project: 'backend', branch: 'main', buildNumber: 9, labels: [{id: 1, key: 'integration-test', value: 'ok'}]},
-        {id: 40, project: 'frontend', branch: 'main', buildNumber: 10, labels: []}
+        {id: 9, project: 'backend', branch: 'main', buildNumber: 9, data: {}},
+        {id: 40, project: 'frontend', branch: 'main', buildNumber: 10, data: {}}
       ])
     expect(byTestId('build-9').textContent?.trim()).toBe('#9')
     expect(byTestId('resolved-backend').textContent).toContain('pinned')
@@ -35,8 +35,22 @@ describe('ResolvedBuildsPanel', () => {
     expect(byTestId('resolved-frontend').textContent).not.toContain('pinned')
   })
 
+  // show-data TC4 (guard)
+  it('still shows the resolved builds when they carry data', async () => {
+    await render(
+      [template(1, 'backend', true, 'main', 9), template(2, 'frontend', true, 'main')],
+      [
+        {id: 9, project: 'backend', branch: 'main', buildNumber: 9, data: {revision: 'abc', tests: {status: 'ok'}}},
+        {id: 40, project: 'frontend', branch: 'main', buildNumber: 10, data: {}}
+      ])
+    expect(byTestId('build-9').textContent?.trim()).toBe('#9')
+    expect(byTestId('resolved-backend').textContent).toContain('main')
+    expect(byTestId('build-40').textContent?.trim()).toBe('#10')
+    expect(byTestId('resolved-frontend').textContent).not.toContain('no matching build')
+  })
+
   it('leaves out projects that are switched off, even with an old build', async () => {
-    await render([template(1, 'backend', false, null)], [{id: 9, project: 'backend', branch: 'main', buildNumber: 9, labels: []}])
+    await render([template(1, 'backend', false, null)], [{id: 9, project: 'backend', branch: 'main', buildNumber: 9, data: {}}])
     expect(byTestId('resolved-backend')).toBeNull()
     expect(byTestId('resolved-none').textContent).toContain('Switch on a project')
   })

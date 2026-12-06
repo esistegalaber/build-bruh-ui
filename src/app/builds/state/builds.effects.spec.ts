@@ -27,6 +27,21 @@ describe('BuildsEffects', () => {
     http.verify()
   })
 
+  // filter-by-data TC5
+  it('sends the data of the search in the request body', () => {
+    const withData = {...search, data: {qa: 'passed', env: {name: 'staging'}}}
+    const {effects, actions$, http, store} = setUp()
+    store.overrideSelector(theBuildSearchParams, withData)
+    store.refreshState()
+    const emitted = collect(effects.doBuildSearch$)
+    actions$.next(BuildActions.doBuildSearch())
+    const req = http.expectOne({method: 'POST', url: '/api/v1/builds/search'})
+    expect(req.request.body.data).toEqual({qa: 'passed', env: {name: 'staging'}})
+    req.flush(result)
+    expect(emitted).toEqual([BuildActions.buildSearchLoaded({result})])
+    http.verify()
+  })
+
   it('reports a failed search', () => {
     const {effects, actions$, http} = setUp()
     const emitted = collect(effects.doBuildSearch$)
@@ -58,7 +73,7 @@ describe('BuildsEffects', () => {
   it('loads the search data', () => {
     const {effects, actions$, http} = setUp()
     const emitted = collect(effects.loadAvailable$)
-    const available = {projectNames: ['backend'], projectBranches: {backend: ['main']}, labelKeys: ['revision'], labelDefinitions: []}
+    const available = {projectNames: ['backend'], projectBranches: {backend: ['main']}}
     actions$.next(BuildActions.loadAvailableBuildSearchData())
     http.expectOne({method: 'GET', url: '/api/v1/search-data'}).flush(available)
     expect(emitted).toEqual([BuildActions.availableBuildSearchDataLoaded({available})])

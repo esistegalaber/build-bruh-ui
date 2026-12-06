@@ -17,7 +17,7 @@ Structure: one folder per feature (`builds/`, `build-sets/`, …) with a routed 
 - **Buttons inside a `<form>` need an explicit `type`**, or they submit the form as well.
 - **`@for` tracks by a stable key** (`track build.id`), never by the object.
 - Standalone components, inline templates, `@if`/`@for`, `inject()` in field initializers declared above the fields that use them.
-- Reuse `bb-page-header`, `bb-empty-state`, `bb-loading` and `bb-label-chip` instead of repeating their markup.
+- Reuse `bb-page-header`, `bb-empty-state` and `bb-loading` instead of repeating their markup.
 - **daisyUI 5:** use `btn-neutral` for dark buttons; `form-control`/`label-text` no longer exist; give borders a theme color (`border-base-content/20`). Themes in `styles.css` must match `THEMES` in `core/theme.service.ts`. Never color-code projects: color marks state only.
 - **CSP:** no inline scripts, no `eval`, no external origins without updating `docker/snippets/security-headers.conf`.
 - **Tests:** configuring `TestBed` twice in one test fails, so use `it.each` for variations. Hand forms `deepFreeze`d inputs. Test timestamps need the `Z`. Prefer role, label or text over `data-testid`, and keep existing `data-testid`s: the end-to-end tests use them too.

@@ -8,7 +8,7 @@ import {build} from '../../../testing/data'
 import {IDeployment} from '../../core'
 
 const deployment = (id: number): IDeployment => ({
-  id, deployedAt: '2026-11-19T08:42:34Z', serverName: 'testserver', builds: [build(10, 'backend', 'main', 10)], labels: []
+  id, deployedAt: '2026-11-19T08:42:34Z', serverName: 'testserver', builds: [build(10, 'backend', 'main', 10)], data: {}
 })
 
 describe('homeReducer', () => {
@@ -37,8 +37,8 @@ describe('home selectors', () => {
       recentDeployments: null,
       buildSets: [{
         name: 'main', buildTemplates: [
-          {project: 'backend', branch: 'main', buildNumber: 9, labels: {}},
-          {project: 'frontend', branch: 'main', buildNumber: null, labels: {}}
+          {project: 'backend', branch: 'main', buildNumber: 9},
+          {project: 'frontend', branch: 'main', buildNumber: null}
         ]
       }]
     })).toEqual([{name: 'main', projects: 2, pinned: 1}])

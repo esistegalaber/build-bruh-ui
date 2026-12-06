@@ -5,13 +5,13 @@ import {EditBuildSetPage} from './edit-build-set.page'
 import * as EditActions from './state/edit-build-sets.actions'
 import {theBuilds, theEditableBuildTemplates, theEditableTemplate, theTemplate} from './state/edit-build-sets.selectors'
 import {build, someProjects} from '../../testing/data'
-import {EditableBuildTemplate, IBuildSetTemplate, theLabelDefinitions} from '../core'
+import {EditableBuildTemplate, IBuildSetTemplate} from '../core'
 
 describe('EditBuildSetPage', () => {
   const [backend, frontend] = someProjects()
   const editable: EditableBuildTemplate[] = [
-    {project: backend, projectSelected: true, branch: backend.branches[0], buildNumber: 9, labels: {}},
-    {project: frontend, projectSelected: false, branch: null, buildNumber: null, labels: {}}
+    {project: backend, projectSelected: true, branch: backend.branches[0], buildNumber: 9},
+    {project: frontend, projectSelected: false, branch: null, buildNumber: null}
   ]
 
   async function render(saved: IBuildSetTemplate) {
@@ -24,8 +24,7 @@ describe('EditBuildSetPage', () => {
             {selector: theTemplate, value: saved},
             {selector: theEditableTemplate, value: {name: saved.name, projects: [backend]}},
             {selector: theEditableBuildTemplates, value: editable},
-            {selector: theBuilds, value: [build(9, 'backend', 'main', 9)]},
-            {selector: theLabelDefinitions, value: []}
+            {selector: theBuilds, value: [build(9, 'backend', 'main', 9)]}
           ]
         })
       ]
@@ -59,6 +58,31 @@ describe('EditBuildSetPage', () => {
     expect(dispatched).toHaveBeenCalledWith(EditActions.projectRemoved({project: backend}))
     byTestId('build-set-save').click()
     expect(dispatched).toHaveBeenCalledWith(EditActions.saveWith({name: 'main'}))
+  })
+
+  // filter-by-data TC6: the other half is in build-template.form.spec
+  it('blocks Save while the data of a project is no JSON object, and allows it again once it is', async () => {
+    const {fixture, byTestId, dispatched} = await render({id: 1, name: 'main', buildTemplates: []})
+    const field = byTestId('build-template-backend').querySelector('[data-testid=template-data]') as HTMLTextAreaElement
+    expect(field, 'the data filter field of backend').not.toBeNull()
+    const save = byTestId('build-set-save') as HTMLButtonElement
+    const typeData = async (text: string) => {
+      field.value = text
+      field.dispatchEvent(new Event('input'))
+      field.dispatchEvent(new Event('change'))
+      field.dispatchEvent(new Event('blur'))
+      await fixture.whenStable()
+    }
+    expect(save.disabled).toBe(false)
+
+    await typeData('{')
+    expect(save.disabled).toBe(true)
+    save.click()
+    await fixture.whenStable()
+    expect(dispatched).not.toHaveBeenCalledWith(expect.objectContaining({type: EditActions.saveWith.type}))
+
+    await typeData('{"qa":"passed"}')
+    expect(save.disabled).toBe(false)
   })
 
   it('reports a changed project', async () => {

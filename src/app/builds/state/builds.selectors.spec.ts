@@ -1,12 +1,11 @@
 import {searchData, theBuildSearchPaginationParams, theBuilds, theBuildSearchParams, theBuildSearchResult} from './builds.selectors'
 import {BuildsState, INITIAL_BUILD_SEARCH} from './builds.reducer'
-import {build, someLabelDefinitions, someProjects} from '../../../testing/data'
+import {build, someProjects} from '../../../testing/data'
 
 describe('builds selectors', () => {
   const state: BuildsState = {
     search: {...INITIAL_BUILD_SEARCH.search, page: 2, pageSize: 25},
-    result: {page: 2, totalElements: 90, totalPages: 4, hasNext: true, hasPrevious: true, data: [build(1, 'backend', 'main', 1)]},
-    labelKeys: ['integration-test', 'revision']
+    result: {page: 2, totalElements: 90, totalPages: 4, hasNext: true, hasPrevious: true, data: [build(1, 'backend', 'main', 1)]}
   }
 
   it('select the search, the result and its builds', () => {
@@ -21,12 +20,10 @@ describe('builds selectors', () => {
     })
   })
 
-  it('offer the active projects and their active branches, the label keys and definitions as search choices', () => {
-    expect(searchData.projector({includeInactiveProjects: false, projects: someProjects()}, state, someLabelDefinitions())).toEqual({
+  it('offer the active projects and their active branches as search choices', () => {
+    expect(searchData.projector({includeInactiveProjects: false, projects: someProjects()})).toEqual({
       projectNames: ['backend', 'frontend'],
-      projectBranches: {backend: ['main', 'next'], frontend: ['main']},
-      labelKeys: ['integration-test', 'revision'],
-      labelDefinitions: someLabelDefinitions()
+      projectBranches: {backend: ['main', 'next'], frontend: ['main']}
     })
   })
 })

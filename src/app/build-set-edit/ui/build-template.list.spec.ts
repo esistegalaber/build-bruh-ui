@@ -9,8 +9,7 @@ describe('BuildTemplateList', () => {
     project: project(i + 1, name, [branch(i + 1, 'main', i + 1)]),
     projectSelected: i < 3,
     branch: i < 3 ? branch(i + 1, 'main', i + 1) : null,
-    buildNumber: null,
-    labels: {}
+    buildNumber: null
   }))
   let fixture: ComponentFixture<BuildTemplateList>
   const byTestId = (id: string) => fixture.nativeElement.querySelector(`[data-testid="${id}"]`) as HTMLElement

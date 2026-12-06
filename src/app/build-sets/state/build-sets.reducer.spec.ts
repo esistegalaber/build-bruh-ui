@@ -8,8 +8,8 @@ import {IBuildSetTemplate} from '../../core'
 const templates = (): IBuildSetTemplate[] => [
   {
     id: 1, name: 'main', buildTemplates: [
-      {project: 'backend', branch: 'main', buildNumber: 9, labels: {}},
-      {project: 'frontend', branch: 'main', buildNumber: null, labels: {}}
+      {project: 'backend', branch: 'main', buildNumber: 9},
+      {project: 'frontend', branch: 'main', buildNumber: null}
     ]
   },
   {id: 2, name: 'feature-test-stage-1', buildTemplates: []}

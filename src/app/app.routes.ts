@@ -14,7 +14,6 @@ export const appRoutes: Routes = [
       {path: 'projects', loadChildren: () => import('./projects/projects.routes').then((routes) => routes.projectsRoutes)},
       {path: 'servers', loadChildren: () => import('./servers/servers.routes').then((routes) => routes.serversRoutes)},
       {path: 'deployments', loadChildren: () => import('./deployments/deployments.routes').then((routes) => routes.deploymentsRoutes)},
-      {path: 'labels', loadChildren: () => import('./labels/labels.routes').then((routes) => routes.labelsRoutes)},
       {path: 'tokens', loadChildren: () => import('./tokens/tokens.routes').then((routes) => routes.tokensRoutes)}
     ]
   },

@@ -1,13 +1,16 @@
-import {ChangeDetectionStrategy, Component, computed, input, output, signal} from '@angular/core'
-import {KeyValuePipe} from '@angular/common'
+import {ChangeDetectionStrategy, Component, computed, input, output} from '@angular/core'
 import {debounce, form, FormField, FormRoot, min} from '@angular/forms/signals'
-import {definitionOf, expectedValue, fitsDefinition, IBuildSearchParams, ILabelDefinition, ISearchData} from '../../core'
-import {LabelChip} from '../../ui/labels/label-chip'
+import {IBuildSearchParams, ISearchData} from '../../core'
 import {storeDraft, TYPING_PAUSE_MS} from '../../ui/forms/store-draft'
+import {jsonObjectRule, parseData, JsonObject, TypedData} from '../../ui/forms/json-data'
+
+/** What the form edits, flat: the search with its `data` filter as the text typed into the field. */
+type SearchFields = Omit<IBuildSearchParams, 'data'> & { dataText: string }
 
 /**
  * The filters of the builds search. A Signal Form on top of the store's search: it never changes its input,
  * it works on its own copy (`model`), which starts over whenever the store sends a new search.
+ * The data filter is JSON text; the search only changes (and only submits) while the text is empty or a JSON object.
  */
 @Component({
   selector: 'bb-build-search-form',
@@ -49,68 +52,31 @@ import {storeDraft, TYPING_PAUSE_MS} from '../../ui/forms/store-draft'
           </label>
         </div>
 
-        <div class="flex flex-wrap items-end gap-3">
-          <label class="flex grow basis-40 flex-col gap-1 text-xs font-semibold text-base-content/70">Label
-            <input class="input input-sm w-full" type="text" placeholder="key, e.g. integration-test" list="bb-label-keys"
-                   autocomplete="off" data-testid="label-key-input" [formField]="labelForm.key">
-            <datalist id="bb-label-keys" data-testid="label-key-suggestions">
-              @for (key of keySuggestions(); track key) {
-                <option [value]="key"></option>
-              }
-            </datalist>
+        <div class="flex flex-col gap-1">
+          <label class="flex flex-col gap-1 text-xs font-semibold text-base-content/70">Data filter (JSON)
+            <textarea rows="2" class="textarea textarea-sm w-full font-mono" placeholder='{"qa": "passed"}'
+                      data-testid="data-filter-input" [formField]="searchForm.dataText"></textarea>
           </label>
-          @let typed = labelDefinition();
-          <label class="flex grow basis-40 flex-col gap-1 text-xs font-semibold text-base-content/70">Value
-            <!-- a defined key: the value input follows its type -->
-            @if (typed?.type === 'ENUM' || typed?.type === 'BOOLEAN') {
-              <select class="select select-sm w-full" data-testid="label-value-input" [formField]="labelForm.value">
-                <option value="">Choose a value</option>
-                @for (value of choices(); track value) {
-                  <option [value]="value">{{ value }}</option>
-                }
-              </select>
-            } @else {
-              <input class="input input-sm w-full" type="text" placeholder="value" data-testid="label-value-input"
-                     [attr.inputmode]="typed?.type === 'INTEGER' ? 'numeric' : null" [formField]="labelForm.value">
-            }
-          </label>
-          <button type="button" class="btn btn-sm btn-soft btn-primary" [disabled]="!canAddLabel()" (click)="addSearchLabel()"
-                  data-testid="label-add">
-            <span class="material-icons text-[18px]" aria-hidden="true">add</span>Add label
-          </button>
-          @if (valueHint(); as hint) {
-            <p class="basis-full text-xs" [class.text-error]="hint.wrong" [class.text-base-content/70]="!hint.wrong"
-               role="status" data-testid="label-value-hint">{{ hint.text }}</p>
+          @if (dataError(); as message) {
+            <p class="text-xs text-error" role="alert" data-testid="data-filter-error">{{ message }}</p>
           }
+        </div>
+
+        <div class="flex flex-wrap items-end gap-3">
           <div class="ms-auto flex gap-2">
             <button type="button" class="btn btn-sm btn-ghost" (click)="reset()" data-testid="search-reset">
               <span class="material-icons text-[18px]" aria-hidden="true">restart_alt</span>Reset
             </button>
-            <button type="submit" class="btn btn-sm btn-primary" data-testid="search-reload">
+            <button type="submit" class="btn btn-sm btn-primary" data-testid="search-reload" [disabled]="searchForm().invalid()">
               <span class="material-icons text-[18px]" aria-hidden="true">refresh</span>Reload
             </button>
           </div>
         </div>
-
-        @if (hasLabels()) {
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="text-xs font-semibold text-base-content/70">Label filters</span>
-            @for (label of model().labels | keyvalue; track label.key) {
-              <bb-label-chip [labelKey]="label.key" [value]="label.value" [definition]="definitionOf(label.key)"
-                             data-testid="search-label">
-                <button type="button" class="btn btn-ghost btn-xs btn-circle" (click)="removeSearchLabel(label.key)"
-                        [attr.aria-label]="'Remove the label filter ' + label.key" data-testid="search-label-remove">
-                  <span class="material-icons text-[16px]" aria-hidden="true">close</span>
-                </button>
-              </bb-label-chip>
-            }
-          </div>
-        }
       </div>
     </form>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [KeyValuePipe, FormRoot, FormField, LabelChip]
+  imports: [FormRoot, FormField]
 })
 export class BuildSearchForm {
   readonly available = input.required<ISearchData>()
@@ -121,9 +87,16 @@ export class BuildSearchForm {
   readonly pageSizes = [10, 25, 50]
 
   /** The search being edited: starts over from the store's search, and every change goes out as a new search. */
-  private readonly draft = storeDraft(() => this.theSearch(), (search) => this.updateSearch.emit(search))
+  private readonly typedData = new TypedData()
+  private readonly fieldsFromStore = computed((): SearchFields => {
+    const {data, ...search} = this.theSearch()
+    return {...search, dataText: this.typedData.textFor(data)}
+  })
+  private readonly draft = storeDraft(() => this.fieldsFromStore(), (fields) => this.report(fields))
   readonly model = this.draft.model
+  readonly dataError = computed(() => this.searchForm.dataText().errors()[0]?.message)
   readonly searchForm = form(this.model, (search) => {
+    jsonObjectRule(search.dataText)
     // a number typed quickly starts one search, not one per keystroke
     debounce(search.minBuildNumber, TYPING_PAUSE_MS)
     debounce(search.maxBuildNumber, TYPING_PAUSE_MS)
@@ -135,58 +108,23 @@ export class BuildSearchForm {
     submission: {action: async () => this.draft.send(this.model())}
   })
 
-  readonly labelForm = form(signal({key: '', value: ''}))
-  /** The definition of the key being typed, if it has one */
-  readonly labelDefinition = computed(() => definitionOf(this.labelForm().value().key.trim(), this.available().labelDefinitions))
-  /** The values to choose from for an enum or a boolean */
-  readonly choices = computed((): string[] => {
-    const definition = this.labelDefinition()
-    return definition?.type === 'ENUM' ? definition.allowedValues : ['true', 'false']
-  })
-  /** Known keys: those in use and those with a definition for builds, once each, ignoring case */
-  readonly keySuggestions = computed((): string[] => {
-    const keys = new Map<string, string>()
-    const defined = this.available().labelDefinitions.filter((d) => d.appliesTo.includes('BUILD')).map((d) => d.key)
-    for (const key of [...defined, ...this.available().labelKeys]) {
-      if (!keys.has(key.toLowerCase())) keys.set(key.toLowerCase(), key)
+  /** Reports the search, unless the data filter text is no JSON object: the user is still typing it. */
+  private report(fields: SearchFields): void {
+    this.typedData.typed(fields.dataText, this.theSearch().data)
+    const parsed = parseData(fields.dataText)
+    if (parsed.ok) {
+      const {dataText, ...search} = fields
+      this.updateSearch.emit(parsed.data ? {...search, data: parsed.data as JsonObject} : search)
     }
-    return [...keys.values()].sort((a, b) => a.localeCompare(b))
-  })
-  /** What a defined key's value must look like; marked wrong once a typed value can't match any build */
-  readonly valueHint = computed((): { text: string, wrong: boolean } | null => {
-    const definition = this.labelDefinition()
-    if (!definition || definition.type === 'STRING') return null
-    const value = this.labelForm().value().value.trim()
-    const wrong = value !== '' && !fitsDefinition(definition, value)
-    return {text: `${definition.displayName || definition.key}: ${expectedValue(definition)}`, wrong}
-  })
-  readonly canAddLabel = computed(() => {
-    const {key, value} = this.labelForm().value()
-    return key.trim().length > 0 && value.trim().length > 0 && !this.valueHint()?.wrong
-  })
-  readonly hasLabels = computed(() => Object.keys(this.model().labels ?? {}).length > 0)
+  }
 
   reset(): void {
     // drop a number still waiting for typing to pause, or it would come back after the reset
     this.searchForm().reset()
+    // text that isn't JSON never reached the store, so its reset wouldn't clear it
+    this.typedData.forget()
+    this.model.set(this.fieldsFromStore())
     this.resetSearch.emit()
-  }
-
-  definitionOf(key: string): ILabelDefinition | undefined {
-    return definitionOf(key, this.available().labelDefinitions)
-  }
-
-  addSearchLabel(): void {
-    const {key, value} = this.labelForm().value()
-    this.model.update((search) => ({...search, labels: {...search.labels, [key.trim()]: value.trim()}}))
-    this.labelForm().reset({key: '', value: ''})
-  }
-
-  removeSearchLabel(key: string): void {
-    this.model.update((search) => {
-      const {[key]: _, ...labels} = search.labels
-      return {...search, labels}
-    })
   }
 
   choosePageSize(event: Event): void {

@@ -1,4 +1,4 @@
-import {IBranch, IBuild, ILabelDefinition, IOrganisation, IProject, IServer, IToken, IUser} from '../app/core'
+import {IBranch, IBuild, IOrganisation, IProject, IServer, IToken, IUser} from '../app/core'
 
 export function branch(id: number, name: string, projectId: number, active = true): IBranch {
   return {id, name, projectId, active}
@@ -17,8 +17,10 @@ export function someProjects(): IProject[] {
   ]
 }
 
-export function build(id: number, projectName: string, branchName: string, buildNumber: number): IBuild {
-  return {id, project: projectName, branch: branchName, buildNumber, labels: []}
+/** A build as the API sends it; `data` is any JSON object, empty by default. */
+export function build(id: number, projectName: string, branchName: string, buildNumber: number,
+                      data: IBuild['data'] = {}): IBuild {
+  return {id, project: projectName, branch: branchName, buildNumber, data}
 }
 
 export function someServers(): IServer[] {
@@ -26,29 +28,6 @@ export function someServers(): IServer[] {
     {id: 1, name: 'testserver', nickName: 'Tester', description: 'Main Testing Server'},
     {id: 2, name: 'staging', nickName: 'Company Staging', description: 'Main Staging Server'}
   ]
-}
-
-/** Three label definitions: an enum with value styles, a URL with a style, a regex without one. */
-export function someLabelDefinitions(): ILabelDefinition[] {
-  return [
-    {
-      key: 'integration-test', displayName: 'Integration test', description: 'Outcome of the integration test suite',
-      appliesTo: ['BUILD'], type: 'ENUM', allowedValues: ['ok', 'broken'], valueStyles: {ok: 'SUCCESS', broken: 'ERROR'}
-    },
-    {
-      key: 'jenkins-build', displayName: 'Jenkins build', description: 'The Jenkins job run that produced the build',
-      appliesTo: ['BUILD'], type: 'URL', allowedValues: [], style: 'INFO', valueStyles: {}
-    },
-    {
-      key: 'revision', displayName: 'Revision', description: 'Commit hash the build was made from',
-      appliesTo: ['BUILD'], type: 'REGEX', allowedValues: [], pattern: '[0-9a-f]{64}', valueStyles: {}
-    }
-  ]
-}
-
-/** A boolean label definition without display name or description. */
-export function aBooleanDefinition(key = 'released'): ILabelDefinition {
-  return {key, appliesTo: ['BUILD', 'DEPLOYMENT'], type: 'BOOLEAN', allowedValues: [], valueStyles: {true: 'SUCCESS'}}
 }
 
 /** An organisation of the signed-in user, as the API sends it. */

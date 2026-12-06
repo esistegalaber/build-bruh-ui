@@ -5,7 +5,6 @@ export const loadBuildStats = createAction('LOAD-BUILD-STATS')
 export const buildStatsLoaded = createAction('BUILD-STATS-LOADED', props<{ stats: IBuildStats }>())
 
 export const EMPTY_BUILD_STATS: IBuildStats = {
-  numberOfLabels: 0,
   numberOfBuilds: 0,
   numberOfDeploys: 0,
   numberOfBranches: 0,

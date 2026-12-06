@@ -15,7 +15,7 @@ describe('HomePage', () => {
       providers: [
         provideRouter([]),
         provideMockStore({
-          initialState: {stats: {numberOfProjects: 4, numberOfBranches: 14, numberOfBuilds: 90, numberOfLabels: 273, numberOfDeploys: 0}},
+          initialState: {stats: {numberOfProjects: 4, numberOfBranches: 14, numberOfBuilds: 90, numberOfDeploys: 0}},
           selectors: [
             {selector: allServers, value: someServers()},
             {selector: theRecentDeployments, value: []},

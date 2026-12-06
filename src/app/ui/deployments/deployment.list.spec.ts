@@ -1,34 +1,38 @@
-import {TestBed} from '@angular/core/testing'
+import {ComponentFixture, TestBed} from '@angular/core/testing'
 import {DeploymentList} from './deployment.list'
-import {IDeployment, ILabelDefinition} from '../../core'
-import {aBooleanDefinition, build, someServers} from '../../../testing/data'
+import {IDeployment} from '../../core'
+import {build, someServers} from '../../../testing/data'
 import {inTimeZone} from '../../../testing/timezone'
 
 describe('DeploymentList', () => {
-  const deployment = (id: number, serverName: string, builds: number, labels: [string, string][] = []): IDeployment => ({
+  let fixture: ComponentFixture<DeploymentList>
+  const deployment = (id: number, serverName: string, builds: number): IDeployment => ({
     id, serverName, deployedAt: new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString(),
     builds: Array.from({length: builds}, (_, i) => build(100 * id + i, `service-${i + 1}`, 'main', i + 1)),
-    labels: labels.map(([key, value], i) => ({id: i, key, value}))
+    data: {}
   })
 
-  async function render(deployments: IDeployment[], labelDefinitions: ILabelDefinition[] = []) {
-    const fixture = TestBed.createComponent(DeploymentList)
+  async function render(deployments: IDeployment[]) {
+    fixture = TestBed.createComponent(DeploymentList)
     fixture.componentRef.setInput('deployments', deployments)
     fixture.componentRef.setInput('servers', someServers())
-    fixture.componentRef.setInput('labelDefinitions', labelDefinitions)
     await fixture.whenStable()
     const el = fixture.nativeElement as HTMLElement
-    return {el, rows: () => Array.from(el.querySelectorAll('[data-testid=row-of-deployment]')) as HTMLElement[]}
+    return {
+      el, rows: () => Array.from(el.querySelectorAll('[data-testid=row-of-deployment]')) as HTMLElement[],
+      expand: async (id: number) => {
+        (el.querySelector(`[data-testid=deployment-${id}]`) as HTMLInputElement).click()
+        await fixture.whenStable()
+      }
+    }
   }
 
-  it('shows server, nickname, relative and exact time and the number of builds, but not the labels', async () => {
-    const {rows} = await render([deployment(1, 'testserver', 3, [['part-of-build-set', 'main']])])
+  it('shows server, nickname, relative and exact time and the number of builds', async () => {
+    const {rows} = await render([deployment(1, 'testserver', 3)])
     const text = rows()[0].querySelector('.collapse-title')!.textContent!.replace(/\s+/g, ' ')
     expect(text).toContain('testserver · Tester')
     expect(text).toContain('3 days ago')
     expect(text).toMatch(/\d{4}/)
-    expect(text).not.toContain('part-of-build-set')
-    expect(rows()[0].querySelector('.collapse-title [data-testid=label-chip]')).toBeNull()
     expect(rows()[0].querySelector('[data-testid=builds-of-deployment]')?.textContent?.trim()).toBe('3 builds')
   })
 
@@ -47,12 +51,34 @@ describe('DeploymentList', () => {
     expect(el.querySelector('[data-testid=deployment-1]')?.getAttribute('aria-label')).toBe('Show the builds of the deployment to testserver')
   })
 
-  it('hands the label definitions on to the builds', async () => {
-    const d = deployment(1, 'testserver', 1, [['Released', 'true'], ['part-of-build-set', 'main']])
-    d.builds[0].labels = [{id: 1, key: 'released', value: 'false'}]
-    const {rows} = await render([d], [aBooleanDefinition()])
-    const buildLabel = rows()[0].querySelector('.collapse-content dd [data-testid=label-chip]') as HTMLElement
-    expect(buildLabel.querySelector('.material-icons')?.textContent).toBe('cancel')
+  describe('data', () => {
+    const data = {environment: 'staging', rollout: {strategy: 'blue-green', steps: [1, 2, 3]}}
+    // the builds carry data too, so a "No data" in the row can only be the deployment's own
+    const withData = (id: number, deploymentData: IDeployment['data']): IDeployment => {
+      const d = deployment(id, 'testserver', 2)
+      return {...d, data: deploymentData, builds: d.builds.map((b, i) => build(b.id!, b.project, b.branch, b.buildNumber, {n: i}))}
+    }
+
+    // show-data TC3
+    it('shows the data of an expanded deployment as pretty-printed JSON, above its builds', async () => {
+      const {rows, expand} = await render([withData(1, data)])
+      await expand(1)
+      const shown = rows()[0].querySelector('[data-testid=deployment-data]')
+      expect(shown, 'the deployment data').toBeTruthy()
+      expect(shown?.textContent).toBe(JSON.stringify(data, null, 2))
+      const firstBuild = rows()[0].querySelector('[data-testid=build-row]')
+      expect(firstBuild, 'the first build').toBeTruthy()
+      expect(shown!.compareDocumentPosition(firstBuild!) & Node.DOCUMENT_POSITION_FOLLOWING, 'data above the builds').toBeTruthy()
+      expect(rows()[0].querySelectorAll('[data-testid=build-row]')).toHaveLength(2)
+    })
+
+    // show-data TC3
+    it('says "No data" for a deployment with empty data', async () => {
+      const {rows, expand} = await render([withData(1, {})])
+      await expand(1)
+      expect(rows()[0].querySelector('.collapse-content')?.textContent).toContain('No data')
+      expect(rows()[0].querySelector('[data-testid=deployment-data]')).toBeNull()
+    })
   })
 
   describe.each([

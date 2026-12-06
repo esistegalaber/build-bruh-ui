@@ -5,7 +5,6 @@ import {IBuildSet, IBuildSetTemplate} from "../../core";
 export const FEATURE_EDIT_BUILD_SET = 'edit-build-set'
 export const NAV_PROJECTS: string = 'projects'
 export const NAV_BRANCHES: string = 'branches'
-export const NAV_LABELS: string = 'labels'
 export const NAV_VERIFICATION: string = 'verification'
 
 /**
@@ -49,7 +48,7 @@ export const editBuildSetReducer = createReducer(
   on(EditBuildSetActions.projectAdded, (state: EditBuildSetState, {project}) => {
     const theTemplate: IBuildSetTemplate = {
       ...state.theTemplate,
-      buildTemplates: [...state.theTemplate.buildTemplates, {project: project.name, branch: null, labels: {}, buildNumber: null}]
+      buildTemplates: [...state.theTemplate.buildTemplates, {project: project.name, branch: null, buildNumber: null}]
     }
     return {...state, theTemplate};
   }),
@@ -67,7 +66,8 @@ export const editBuildSetReducer = createReducer(
         ...template,
         branch: buildTemplate.branch?.name || null,
         buildNumber: buildTemplate.buildNumber,
-        labels: {...buildTemplate.labels}
+        // an emptied filter clears the stored data; a template that has none stays without
+        data: buildTemplate.data ?? (template.data ? {} : undefined)
       })
     }
     return {...state, theTemplate};

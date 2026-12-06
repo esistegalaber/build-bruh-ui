@@ -27,10 +27,10 @@ export class SessionEffects {
     ))
   ))
 
-  /** Loads the app-wide data (stats, projects, servers, label definitions) once the session is loaded, never before and never when signed out. */
+  /** Loads the app-wide data (stats, projects, servers) once the session is loaded, never before and never when signed out. */
   loadAppData$ = createEffect((): Observable<Action> => this.actions$.pipe(
     ofType(sessionLoaded),
-    switchMap((): Action[] => [loadBuildStats(), CoreActions.loadProjects(), CoreActions.loadServers(), CoreActions.loadLabelDefinitions()])
+    switchMap((): Action[] => [loadBuildStats(), CoreActions.loadProjects(), CoreActions.loadServers()])
   ))
 
   /** Remembers the active organisation in this browser. */

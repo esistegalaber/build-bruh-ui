@@ -5,14 +5,14 @@ import {BuildSetsPage} from './build-sets.page'
 import * as BuildSetActions from './state/build-sets.actions'
 import {FEATURE_BUILD_SETS} from './state/build-sets.model'
 import {build} from '../../testing/data'
-import {IBuildSet, theLabelDefinitions} from '../core'
+import {IBuildSet} from '../core'
 
 describe('BuildSetsPage', () => {
   const summaries = [{name: 'main', projects: 2, pinned: 1}, {name: 'feature-test-stage-1', projects: 0, pinned: 0}]
   const templates = [
     {id: 1, name: 'main', buildTemplates: [
-      {project: 'backend', branch: 'main', buildNumber: 9, labels: {}},
-      {project: 'frontend', branch: 'main', buildNumber: null, labels: {}}
+      {project: 'backend', branch: 'main', buildNumber: 9},
+      {project: 'frontend', branch: 'main', buildNumber: null}
     ]},
     {id: 2, name: 'feature-test-stage-1', buildTemplates: []}
   ]
@@ -25,8 +25,7 @@ describe('BuildSetsPage', () => {
       providers: [
         provideRouter([]),
         provideMockStore({
-          initialState: {[FEATURE_BUILD_SETS]: {templates, selected, buildSet, loadFailed}},
-          selectors: [{selector: theLabelDefinitions, value: []}]
+          initialState: {[FEATURE_BUILD_SETS]: {templates, selected, buildSet, loadFailed}}
         })
       ]
     })

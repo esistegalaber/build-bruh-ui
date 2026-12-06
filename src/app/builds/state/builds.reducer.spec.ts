@@ -10,7 +10,7 @@ describe('buildReducer', () => {
 
   it('starts with the newest builds of all projects, 10 per page', () => {
     expect(buildReducer(undefined, {type: '@@init'}).search).toEqual({
-      project: '', branch: '', page: 0, pageSize: 10, labels: {},
+      project: '', branch: '', page: 0, pageSize: 10,
       sortAttribute: 'buildNumber', sortDirection: 'DESC', minBuildNumber: null, maxBuildNumber: null
     })
   })
@@ -42,24 +42,8 @@ describe('buildReducer', () => {
     expect(buildReducer(INITIAL_BUILD_SEARCH, BuildActions.toSearchPage({page: 4})).search.page).toBe(4)
   })
 
-  it('adds and removes a label filter without changing the old state', () => {
-    const label = {id: 0, key: 'integration-test', value: 'ok'}
-    const withLabel = buildReducer(INITIAL_BUILD_SEARCH, BuildActions.addSearchLabel({label}))
-    expect(withLabel.search.labels).toEqual({'integration-test': 'ok'})
-    expect(INITIAL_BUILD_SEARCH.search.labels).toEqual({})
-    const without = buildReducer(withLabel, BuildActions.removeSearchLabel({label}))
-    expect(without.search.labels).toEqual({})
-    expect(withLabel.search.labels).toEqual({'integration-test': 'ok'})
-  })
-
   it('resets the search to the starting values', () => {
     const state = {...onPage(2), search: {...onPage(2).search, project: 'backend', pageSize: 50, minBuildNumber: 5}}
     expect(buildReducer(state, BuildActions.resetSearchParams()).search).toEqual(INITIAL_BUILD_SEARCH.search)
-  })
-
-  it('keeps the label keys of the search data', () => {
-    const available = {projectNames: [], projectBranches: {}, labelKeys: ['integration-test'], labelDefinitions: []}
-    expect(buildReducer(INITIAL_BUILD_SEARCH, BuildActions.availableBuildSearchDataLoaded({available})).labelKeys)
-      .toEqual(['integration-test'])
   })
 })

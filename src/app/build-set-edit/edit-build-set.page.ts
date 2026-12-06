@@ -1,6 +1,6 @@
-import {ChangeDetectionStrategy, Component, inject} from "@angular/core";
+import {ChangeDetectionStrategy, Component, inject, signal} from "@angular/core";
 import {select, Store} from "@ngrx/store";
-import {allActiveProjects, Buildz, EditableBuildSetTemplate, EditableBuildTemplate, IProject, theLabelDefinitions} from "../core";
+import {allActiveProjects, Buildz, EditableBuildSetTemplate, EditableBuildTemplate, IProject} from "../core";
 import {CommonModule} from "@angular/common";
 import {theBuilds, theEditableBuildTemplates, theEditableTemplate, theTemplate} from "./state/edit-build-sets.selectors";
 import * as EditBuildSetActions from "./state/edit-build-sets.actions";
@@ -18,14 +18,15 @@ import {ResolvedBuildsPanel} from "./ui/resolved-builds.panel";
         [editableTemplate]="(currentBuildSetTemplate$ | async)!"
         [savedName]="saved.id ? saved.name : null"
         [cloned]="saved.id === null"
+        [blocked]="dataInvalid()"
         (save)="saveTemplate($event)"
       ></bb-build-set-name-form>
       <div class="flex flex-wrap items-start gap-6">
         <bb-build-template-list class="block min-w-0 grow-[999] basis-[560px]"
-                                [templates]="templates" [labelDefinitions]="(labelDefinitions$ | async) ?? []"
-                                (projectAdded)="projectAdded($event)"
+                                [templates]="templates"                                (projectAdded)="projectAdded($event)"
                                 (projectRemoved)="projectRemoved($event)"
-                                (templateUpdated)="buildTemplateUpdated($event)"></bb-build-template-list>
+                                (templateUpdated)="buildTemplateUpdated($event)"
+                                (dataInvalid)="dataInvalid.set($event)"></bb-build-template-list>
         <bb-resolved-builds class="block min-w-0 grow basis-[300px] lg:sticky lg:top-6"
                             [builds]="(theBuilds$ | async)!" [templates]="templates"></bb-resolved-builds>
       </div>
@@ -47,7 +48,8 @@ export class EditBuildSetPage {
   EditableBuildTemplates$ = this.store.pipe(select(theEditableBuildTemplates))
   projects$ = this.store.pipe(select(allActiveProjects))
   theBuilds$ = this.store.pipe(select(theBuilds))
-  labelDefinitions$ = this.store.pipe(select(theLabelDefinitions))
+  /** A project's data filter is no JSON object. */
+  dataInvalid = signal(false)
   visible = {
     projectSelector: false,
     branchSelector: false,

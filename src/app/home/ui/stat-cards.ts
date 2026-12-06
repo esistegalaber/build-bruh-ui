@@ -1,7 +1,7 @@
 import {ChangeDetectionStrategy, Component, computed, input} from '@angular/core'
 import {IBuildStats} from '../../core'
 
-/** The numbers Build Bruh knows about, as four cards. */
+/** The numbers Build Bruh knows about, as three cards. */
 @Component({
   selector: 'bb-stat-cards',
   template: `
@@ -31,8 +31,7 @@ export class StatCards {
     return [
       {key: 'projects', label: 'Projects', value: stats.numberOfProjects, icon: 'folder', tone: 'bg-primary/10 text-primary'},
       {key: 'branches', label: 'Branches', value: stats.numberOfBranches, icon: 'call_split', tone: 'bg-accent/10 text-accent'},
-      {key: 'builds', label: 'Builds', value: stats.numberOfBuilds, icon: 'inventory_2', tone: 'bg-success/10 text-success'},
-      {key: 'labels', label: 'Labels', value: stats.numberOfLabels, icon: 'sell', tone: 'bg-warning/10 text-warning'}
+      {key: 'builds', label: 'Builds', value: stats.numberOfBuilds, icon: 'inventory_2', tone: 'bg-success/10 text-success'}
     ]
   })
 }
