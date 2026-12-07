@@ -3,12 +3,14 @@ import {TestBed} from '@angular/core/testing'
 import {HttpClient, provideHttpClient, withInterceptors} from '@angular/common/http'
 import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing'
 import {provideRouter, Router} from '@angular/router'
+import {provideStore, Store} from '@ngrx/store'
 import {MockStore, provideMockStore} from '@ngrx/store/testing'
 import {SessionState} from './state/model'
-import {signedOut} from './state/session/session.actions'
+import {organisationSwitched, sessionLoaded, signedOut} from './state/session/session.actions'
+import {sessionReducer} from './state/session/session.reducer'
 import {backendErrorOccurred} from './state/alerts/alert.actions'
 import {teamInterceptor} from './team.interceptor'
-import {aUser} from '../../testing/data'
+import {anOrganisation, aUser} from '../../testing/data'
 
 describe('teamInterceptor', () => {
   const HEADER = 'X-Build-Bruh-Team'
@@ -117,5 +119,31 @@ describe('teamInterceptor', () => {
     expect(seen.completed).toBe(false)
     expect(dispatched).not.toHaveBeenCalledWith(signedOut())
     expect(router.url).toBe('/')
+  })
+
+  // TC5 (guard)
+  it('sends the login of an organisation switched to in the store with the next /api/v1 request', async () => {
+    localStorage.clear()
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideStore({session: sessionReducer}),
+        provideHttpClient(withInterceptors([teamInterceptor])),
+        provideHttpClientTesting()
+      ]
+    })
+    const store = TestBed.inject(Store)
+    const http = TestBed.inject(HttpClient)
+    const backend = TestBed.inject(HttpTestingController)
+    store.dispatch(sessionLoaded({user: aUser({organisations: [anOrganisation({login: 'acme'}), anOrganisation({login: 'beta'})]})}))
+    const headerOf = async () => {
+      http.get('/api/v1/projects').subscribe({error: () => undefined})
+      await TestBed.inject(ApplicationRef).whenStable()
+      return backend.expectOne('/api/v1/projects').request.headers.get(HEADER)
+    }
+    expect(await headerOf(), 'before the switch').toBe('acme')
+    store.dispatch(organisationSwitched({login: 'beta'}))
+    expect(await headerOf(), 'after the switch').toBe('beta')
+    localStorage.clear()
   })
 })

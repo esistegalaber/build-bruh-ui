@@ -60,6 +60,18 @@ describe('OrganisationSwitcher', () => {
     expect(chosen).toEqual(['zeta-org'])
   })
 
+  // TC6
+  it('reports no choice for the organisation that is already active, and the login of another one', async () => {
+    await render('Alpha')
+    const chosen: string[] = []
+    fixture.componentInstance.organisationSelected.subscribe((login) => chosen.push(login))
+    expect(options(), 'the options').toHaveLength(2)
+    options()[0].click()
+    expect(chosen, 'after choosing the active organisation').toEqual([])
+    options()[1].click()
+    expect(chosen, 'after choosing another one').toEqual(['zeta-org'])
+  })
+
   it('closes the dropdown by taking the focus away from the option clicked', async () => {
     await render('Alpha')
     expect(options(), 'the options').toHaveLength(2)
