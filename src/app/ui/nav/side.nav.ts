@@ -1,5 +1,8 @@
-import {ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, Output, signal, viewChild} from "@angular/core";
-import {RouterModule} from "@angular/router";
+import {NgTemplateOutlet} from "@angular/common";
+import {ChangeDetectionStrategy, Component, ElementRef, EventEmitter, HostListener, inject, Input, Output, signal, viewChild} from "@angular/core";
+import {toSignal} from "@angular/core/rxjs-interop";
+import {NavigationEnd, Router, RouterModule} from "@angular/router";
+import {filter, map, startWith} from "rxjs";
 import {ISideNav, IOrganisation, IUser, SessionStatus} from "../../core";
 import {Theme} from "../../core/theme.service";
 import {Logo} from "../logo/logo";
@@ -9,9 +12,10 @@ interface NavItem {
   label: string
   icon: string
   cyId: string
-  /** shown only to a signed-in user */
-  signedInOnly?: boolean
 }
+
+/** the pages the Setup menu holds */
+const SETUP_PAGE = /^\/(servers|projects|tokens)(?:[/?#]|$)/
 
 /** The app's sidebar: the Build Bruh logo (with its name when expanded), main navigation, the signed-in user and their organisation switcher, or the Sign in link and the theme switch. Collapses to icons only; on phones it is the slide-out menu. */
 @Component({
@@ -37,20 +41,38 @@ interface NavItem {
         </button>
       </div>
 
-      <nav aria-label="Main" class="flex flex-col gap-1">
-        @for (item of visibleItems(); track item.path) {
-          <a [routerLink]="item.path" routerLinkActive ariaCurrentWhenActive="page" [attr.data-testid]="item.cyId" (click)="navigated.emit()"
-             [attr.title]="sideNav.text ? null : item.label"
-             class="flex items-center gap-3 min-h-11 px-3 rounded-[10px] text-base-content/70 font-medium no-underline
-                    hover:bg-base-200 hover:text-base-content
-                    aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary aria-[current=page]:font-semibold">
-            <span class="material-icons text-[20px]" aria-hidden="true">{{ item.icon }}</span>
-            @if (sideNav.text) {
-              <span>{{ item.label }}</span>
-            } @else {
-              <span class="sr-only">{{ item.label }}</span>
+      <nav aria-label="Main">
+        <!-- the page links only for a signed-in user: nothing while the session is unknown or signed out -->
+        @if (sessionStatus === 'signedIn') {
+          <ul class="menu w-full p-0 gap-1">
+            @for (item of pages; track item.path) {
+              <li>
+                <ng-container *ngTemplateOutlet="pageLink; context: {$implicit: item}"/>
+              </li>
             }
-          </a>
+            <li>
+              <details #setup data-testid="nav-setup" [open]="setupOpen()" (keydown.escape)="closeFlyout(true)"
+                       [class.dropdown]="!sideNav.text" [class.dropdown-right]="!sideNav.text">
+                <summary [attr.title]="sideNav.text ? null : 'Setup'"
+                         class="min-h-11 rounded-[10px] text-base-content/70 font-medium hover:bg-base-200 hover:text-base-content"
+                         [class.after:hidden]="!sideNav.text">
+                  <span class="material-icons text-[20px]" aria-hidden="true">settings</span>
+                  @if (sideNav.text) {
+                    <span>Setup</span>
+                  } @else {
+                    <span class="sr-only">Setup</span>
+                  }
+                </summary>
+                <ul [class]="sideNav.text ? 'gap-1' : 'dropdown-content menu z-30 w-48 p-2 ms-1 gap-1 rounded-[10px] bg-base-100 border border-base-content/20 shadow-md before:hidden'">
+                  @for (item of setupPages; track item.path) {
+                    <li>
+                      <ng-container *ngTemplateOutlet="pageLink; context: {$implicit: item}"/>
+                    </li>
+                  }
+                </ul>
+              </details>
+            </li>
+          </ul>
         }
       </nav>
 
@@ -153,8 +175,23 @@ interface NavItem {
         </div>
       </div>
     </aside>
+
+    <ng-template #pageLink let-item>
+      <a [routerLink]="item.path" routerLinkActive="menu-active" ariaCurrentWhenActive="page" [attr.data-testid]="item.cyId" (click)="pageChosen()"
+         [attr.title]="sideNav.text ? null : item.label"
+         class="flex items-center gap-3 min-h-11 px-3 rounded-[10px] text-base-content/70 font-medium no-underline
+                hover:bg-base-200 hover:text-base-content
+                aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary aria-[current=page]:font-semibold">
+        <span class="material-icons text-[20px]" aria-hidden="true">{{ item.icon }}</span>
+        @if (sideNav.text) {
+          <span>{{ item.label }}</span>
+        } @else {
+          <span class="sr-only">{{ item.label }}</span>
+        }
+      </a>
+    </ng-template>
   `,
-  imports: [RouterModule, Logo],
+  imports: [RouterModule, Logo, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SideNav {
@@ -194,9 +231,35 @@ export class SideNav {
     return this.organisations.find((organisation) => organisation.login === this.activeOrganisation) ?? this.organisations[0]
   }
 
-  /** the main items; the signed-in-only ones once the session is known to be signed in */
-  visibleItems(): NavItem[] {
-    return this.items.filter((item) => !item.signedInOnly || this.sessionStatus === 'signedIn')
+  private readonly router = inject(Router)
+  private readonly setup = viewChild<ElementRef<HTMLDetailsElement>>('setup')
+
+  /** the current address, kept up to date as the router navigates */
+  private readonly url = toSignal(
+    this.router.events.pipe(filter((event) => event instanceof NavigationEnd), map((event) => event.urlAfterRedirects), startWith(this.router.url)),
+    {initialValue: this.router.url})
+
+  /** Setup is open on one of its pages (an in-place submenu; a collapsed flyout opens only when asked), and the user's own toggling stays until the page changes. */
+  readonly setupOpen = () => !!this.sideNav?.text && SETUP_PAGE.test(this.url())
+
+  /** a page was chosen: closes the flyout and the slide-out menu */
+  pageChosen(): void {
+    this.closeFlyout()
+    this.navigated.emit()
+  }
+
+  /** Closes the collapsed Setup flyout, with the focus back on its summary when asked (Escape). An expanded Setup is an in-place submenu that only its summary toggles. */
+  closeFlyout(refocus = false): void {
+    const details = this.setup()?.nativeElement
+    if (this.sideNav.text || !details?.open) return
+    details.open = false
+    if (refocus) details.querySelector('summary')?.focus()
+  }
+
+  /** a click outside the open flyout closes it */
+  @HostListener('document:click', ['$event'])
+  closeFlyoutOnOutsideClick(event: Event): void {
+    if (!this.setup()?.nativeElement.contains(event.target as Node)) this.closeFlyout()
   }
 
   /** Reports the choice and closes the dropdown, which a CSS dropdown only does when it loses the focus. */
@@ -217,14 +280,16 @@ export class SideNav {
     this.closeButton()?.nativeElement.focus()
   }
 
-  readonly items: NavItem[] = [
-    {path: '/home', label: 'Home', icon: 'home', cyId: 'nav-home'},
+  readonly pages: NavItem[] = [
     {path: '/build-sets', label: 'Build Sets', icon: 'layers', cyId: 'nav-build-sets'},
     {path: '/builds', label: 'Builds', icon: 'inventory_2', cyId: 'nav-builds'},
     {path: '/deployments', label: 'Deployments', icon: 'rocket_launch', cyId: 'nav-deployments'},
+  ]
+
+  readonly setupPages: NavItem[] = [
     {path: '/servers', label: 'Servers', icon: 'dns', cyId: 'nav-servers'},
     {path: '/projects', label: 'Projects', icon: 'folder', cyId: 'nav-projects'},
-    {path: '/tokens', label: 'Tokens', icon: 'key', cyId: 'nav-tokens', signedInOnly: true},
+    {path: '/tokens', label: 'Tokens', icon: 'key', cyId: 'nav-tokens'},
   ]
 
   readonly themes: { name: Theme, label: string, icon: string }[] = [
