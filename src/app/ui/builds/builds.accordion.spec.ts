@@ -55,6 +55,29 @@ describe('BuildsAccordion', () => {
     expect(rows()[0].querySelector('dd')?.textContent?.trim()).toBe('10')
   })
 
+  // branch-as-prominent-as-project TC1
+  it('shows the branch with the same text style as the project in a collapsed row', async () => {
+    const {rows} = await render([buildWith(10)])
+    const title = rows()[0].querySelector('.collapse-title') as HTMLElement
+    // The element whose own text is exactly the given text (an icon inside it doesn't count).
+    const showing = (text: string) => Array.from(title.querySelectorAll('*')).find((e) =>
+      Array.from(e.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join('').trim() === text) as HTMLElement
+    // Size, weight and colour classes of the element and of the ancestors inside the title that style it.
+    const textStyle = (start: HTMLElement) => {
+      const classes = new Set<string>()
+      for (let e: HTMLElement | null = start; e && e !== title; e = e.parentElement) {
+        e.classList.forEach((c) => /^(text-|font-)/.test(c) && classes.add(c))
+      }
+      return Array.from(classes).sort()
+    }
+    const project = showing('backend')
+    const branch = showing('main')
+    expect(project, 'the element showing the project').toBeTruthy()
+    expect(branch, 'the element showing the branch').toBeTruthy()
+    expect(textStyle(project)).toContain('font-semibold')
+    expect(textStyle(branch)).toEqual(textStyle(project))
+  })
+
   // TC1
   it('names the expand checkbox after the data it shows, for screen readers', async () => {
     const {el} = await render([buildWith(10)])
