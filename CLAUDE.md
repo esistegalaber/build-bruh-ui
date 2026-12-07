@@ -18,7 +18,7 @@ Structure: one folder per feature (`builds/`, `build-sets/`, …) with a routed 
 - **`@for` tracks by a stable key** (`track build.id`), never by the object.
 - Standalone components, inline templates, `@if`/`@for`, `inject()` in field initializers declared above the fields that use them.
 - Reuse `bb-page-header`, `bb-empty-state` and `bb-loading` instead of repeating their markup.
-- **daisyUI 5:** use `btn-neutral` for dark buttons; `form-control`/`label-text` no longer exist; give borders a theme color (`border-base-content/20`). Themes in `styles.css` must match `THEMES` in `core/theme.service.ts`. Never color-code projects: color marks state only.
+- **daisyUI 5 first:** build with a daisyUI component (`btn`, `menu`, `dropdown`, `card`, `modal`, …) wherever one fits, instead of hand-made Tailwind markup; adapt existing markup when a change touches it. Use `btn-neutral` for dark buttons; `form-control`/`label-text` no longer exist; give borders a theme color (`border-base-content/20`). Themes in `styles.css` must match `THEMES` in `core/theme.service.ts`. Never color-code projects: color marks state only.
 - **CSP:** no inline scripts, no `eval`, no external origins without updating `docker/snippets/security-headers.conf`.
 - **Tests:** configuring `TestBed` twice in one test fails, so use `it.each` for variations. Hand forms `deepFreeze`d inputs. Test timestamps need the `Z`. Prefer role, label or text over `data-testid`, and keep existing `data-testid`s: the end-to-end tests use them too.
 - **Coverage:** Sonar wants 80% on new code. A new file that isn't app code must be excluded in `sonar-project.properties` (and `coverageExclude` in `angular.json`), or it counts as uncovered.
