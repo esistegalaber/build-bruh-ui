@@ -3,7 +3,7 @@ import {ComponentFixture, TestBed} from '@angular/core/testing'
 import {provideRouter, Router} from '@angular/router'
 import {SideNav} from './side.nav'
 import {SessionStatus} from '../../core'
-import {aUser, anOrganisation} from '../../../testing/data'
+import {aUser} from '../../../testing/data'
 
 @Component({template: ''})
 class EmptyPage {
@@ -46,8 +46,6 @@ describe('SideNav Setup menu', () => {
     fixture.componentRef.setInput('theme', 'light')
     fixture.componentRef.setInput('sessionStatus', status)
     fixture.componentRef.setInput('user', status === 'signedIn' ? aUser() : null)
-    fixture.componentRef.setInput('organisations', status === 'signedIn' ? [anOrganisation({login: 'acme'})] : [])
-    fixture.componentRef.setInput('activeOrganisation', status === 'signedIn' ? 'acme' : null)
     await fixture.whenStable()
   }
 
