@@ -18,7 +18,7 @@ import {IBuild} from '../../core'
           </span>
           <span class="flex flex-col min-w-0 grow basis-40">
             <span class="font-semibold">{{ build.project }}</span>
-            <span class="flex items-center gap-1 text-sm text-base-content/70">
+            <span class="flex items-center gap-1 font-semibold">
               <span class="material-icons text-[16px]" aria-hidden="true">call_split</span>{{ build.branch }}
             </span>
           </span>
