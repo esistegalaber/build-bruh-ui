@@ -1,11 +1,14 @@
 import {ChangeDetectionStrategy, Component, inject} from "@angular/core";
 import {AsyncPipe} from "@angular/common";
 import {RouterLink} from "@angular/router";
+import {Actions, ofType} from "@ngrx/effects";
 import {select, Store} from "@ngrx/store";
+import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {Buildz} from "../core/state/model";
 import {theBuildStats} from "../core/state/selectors";
 import {allServers} from "../core/state/servers/server.selectors";
 import {loadBuildStats} from "../core/state/stats/stats.state";
+import {organisationSwitched} from "../core/state/session/session.actions";
 import {loadHome} from "./state/home.actions";
 import {theHomeBuildSets, theRecentDeployments} from "./state/home.selectors";
 import {StatCards} from "./ui/stat-cards";
@@ -36,6 +39,7 @@ import {PageHeader} from '../ui/page-header'
 })
 export class HomePage {
   private store = inject<Store<Buildz>>(Store);
+  private actions$ = inject(Actions);
 
   stats$ = this.store.pipe(select(theBuildStats))
   servers$ = this.store.pipe(select(allServers))
@@ -46,5 +50,7 @@ export class HomePage {
     // fresh numbers whenever the page opens (the app loads them once on start, too)
     this.store.dispatch(loadBuildStats())
     this.store.dispatch(loadHome())
+    // a switch of organisation while the page is open: the router is already on /home, so the page loads its data again itself
+    this.actions$.pipe(ofType(organisationSwitched), takeUntilDestroyed()).subscribe(() => this.store.dispatch(loadHome()))
   }
 }

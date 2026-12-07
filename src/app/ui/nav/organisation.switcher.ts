@@ -61,9 +61,11 @@ export class OrganisationSwitcher {
     return this.organisations.find((organisation) => organisation.login === this.activeOrganisation) ?? this.organisations[0]
   }
 
-  /** Reports the choice and closes the dropdown, which a CSS dropdown only does when it loses the focus. */
+  /** Reports the choice, unless it is the organisation that is already active, and closes the dropdown, which a CSS dropdown only does when it loses the focus. */
   chooseOrganisation(login: string, event: Event): void {
-    this.organisationSelected.emit(login)
+    if (login !== this.activeOrganisationEntry()?.login) {
+      this.organisationSelected.emit(login)
+    }
     ;(event.currentTarget as HTMLElement).blur()
   }
 }

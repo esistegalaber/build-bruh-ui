@@ -2,6 +2,7 @@ import {Injectable, inject} from "@angular/core";
 import {HttpClient, HttpErrorResponse} from "@angular/common/http";
 import {Actions, createEffect, ofType, ROOT_EFFECTS_INIT} from "@ngrx/effects";
 import {Action} from "@ngrx/store";
+import {Router} from "@angular/router";
 import {Observable, of, switchMap} from "rxjs";
 import {catchError, map, tap} from "rxjs/operators";
 import {IUser} from "../model";
@@ -15,6 +16,7 @@ import * as CoreActions from "../../actions";
 export class SessionEffects {
   private actions$ = inject(Actions);
   private http = inject(HttpClient);
+  private router = inject(Router);
 
   /** Asks the API who is signed in, once at start. A 401 only means nobody is; any other failure is signed out and an alert. */
   loadSession$ = createEffect((): Observable<Action> => this.actions$.pipe(
@@ -30,6 +32,16 @@ export class SessionEffects {
   /** Loads the app-wide data (stats, projects, servers) once the session is loaded, never before and never when signed out. */
   loadAppData$ = createEffect((): Observable<Action> => this.actions$.pipe(
     ofType(sessionLoaded),
+    switchMap((): Action[] => [loadBuildStats(), CoreActions.loadProjects(), CoreActions.loadServers()])
+  ))
+
+  /**
+   * After a switch of organisation, goes to the home page (a page showing a named row would answer 404 for the new organisation) and loads the
+   * app-wide data again; the meta-reducer has cleared the old. The home page loads its own data (it is open when the router is already there).
+   */
+  reloadOnOrganisationSwitch$ = createEffect((): Observable<Action> => this.actions$.pipe(
+    ofType(organisationSwitched),
+    switchMap(() => this.router.navigateByUrl('/home')),
     switchMap((): Action[] => [loadBuildStats(), CoreActions.loadProjects(), CoreActions.loadServers()])
   ))
 
