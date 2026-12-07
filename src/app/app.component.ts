@@ -5,7 +5,7 @@ import {RouterModule} from '@angular/router';
 import {Store} from '@ngrx/store';
 import {alertState, theSideNavState} from './core/state/selectors';
 import {Buildz, selectActiveOrganisation, selectOrganisations, selectSessionStatus, selectSignedInUser} from './core';
-import {organisationSwitched} from './core/state/session/session.actions';
+import {organisationSwitched, signOutRequested} from './core/state/session/session.actions';
 import {clearAlert} from './core/state/alerts/alert.actions';
 import {toggleSideNavState} from './core/state/nav/nav.actions';
 import {SideNav} from './ui/nav/side.nav';
@@ -26,7 +26,7 @@ export const PHONE_QUERY = '(width < 48rem)'
 
       <div class="drawer-content flex flex-col">
         <bz-top-bar [sessionStatus]="sessionStatus()" [organisations]="organisations()" [activeOrganisation]="activeOrganisation()"
-                    (organisationSelected)="selectOrganisation($event)">
+                    (organisationSelected)="selectOrganisation($event)" [user]="user()" (signOut)="signOut()">
           <!-- phones: the menu button and the logo on the left; wide screens show nothing there -->
           <button #menuButton type="button" class="btn btn-ghost btn-square md:hidden" (click)="openMenu()"
                   aria-label="Open the menu" aria-controls="main-menu" [attr.aria-expanded]="menuOpen()" data-testid="drawer-open">
@@ -50,7 +50,7 @@ export const PHONE_QUERY = '(width < 48rem)'
         <label for="nav-drawer" class="drawer-overlay" aria-label="Close the menu"></label>
         <bz-sidenav class="flex min-h-full" [class.w-60]="nav().text"
                     [sideNav]="nav()" [theme]="themeService.theme()"
-                    [sessionStatus]="sessionStatus()" [user]="user()"
+                    [sessionStatus]="sessionStatus()"
                     (toggleLabels)="toggleSideNav()" (themeSelected)="selectTheme($event)"
                     (navigated)="menuOpen.set(false)" (closeMenu)="closeMenu()"></bz-sidenav>
       </div>
@@ -122,6 +122,10 @@ export class AppComponent {
 
   selectOrganisation(login: string): void {
     this.store.dispatch(organisationSwitched({login}))
+  }
+
+  signOut(): void {
+    this.store.dispatch(signOutRequested())
   }
 
   selectTheme(theme: Theme): void {

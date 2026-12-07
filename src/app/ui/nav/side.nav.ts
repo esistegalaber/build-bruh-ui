@@ -1,9 +1,9 @@
 import {NgTemplateOutlet} from "@angular/common";
-import {ChangeDetectionStrategy, Component, ElementRef, EventEmitter, HostListener, inject, Input, Output, signal, viewChild} from "@angular/core";
+import {ChangeDetectionStrategy, Component, ElementRef, EventEmitter, HostListener, inject, Input, Output, viewChild} from "@angular/core";
 import {toSignal} from "@angular/core/rxjs-interop";
 import {NavigationEnd, Router, RouterModule} from "@angular/router";
 import {filter, map, startWith} from "rxjs";
-import {ISideNav, IUser, SessionStatus} from "../../core";
+import {ISideNav, SessionStatus} from "../../core";
 import {Theme} from "../../core/theme.service";
 import {Logo} from "../logo/logo";
 
@@ -17,7 +17,7 @@ interface NavItem {
 /** the pages the Setup menu holds */
 const SETUP_PAGE = /^\/(servers|projects|tokens)(?:[/?#]|$)/
 
-/** The app's sidebar: the Build Bruh logo (with its name when expanded), main navigation, the signed-in user, or the Sign in link and the theme switch. Collapses to icons only; on phones it is the slide-out menu. */
+/** The app's sidebar: the Build Bruh logo (with its name when expanded), main navigation, and the theme switch. Collapses to icons only; on phones it is the slide-out menu. */
 @Component({
   selector: 'bz-sidenav',
   template: `
@@ -77,40 +77,6 @@ const SETUP_PAGE = /^\/(servers|projects|tokens)(?:[/?#]|$)/
       </nav>
 
       <div class="mt-auto flex flex-col gap-2">
-        <!-- not in Main: it isn't a page of data. Nothing while the session is unknown, so Sign in doesn't flash for a signed-in user -->
-        @switch (sessionStatus) {
-          @case ('signedIn') {
-            @if (user; as signedIn) {
-              <div data-testid="nav-user" class="flex items-center gap-3 min-h-11 px-3 rounded-[10px] text-base-content font-medium"
-                   [class.justify-center]="!sideNav.text" [class.px-1]="!sideNav.text" [attr.title]="sideNav.text ? null : displayName(signedIn)">
-                @if (signedIn.avatarUrl && failedAvatar() !== signedIn.avatarUrl) {
-                  <img [src]="signedIn.avatarUrl" alt="" class="size-7 shrink-0 rounded-full object-cover" (error)="failedAvatar.set(signedIn.avatarUrl)"/>
-                } @else {
-                  <span class="material-icons text-[24px] shrink-0" aria-hidden="true">person</span>
-                }
-                @if (sideNav.text) {
-                  <span class="truncate">{{ displayName(signedIn) }}</span>
-                } @else {
-                  <span class="sr-only">{{ displayName(signedIn) }}</span>
-                }
-              </div>
-            }
-          }
-          @case ('signedOut') {
-            <a routerLink="/login" routerLinkActive ariaCurrentWhenActive="page" data-testid="nav-sign-in" (click)="navigated.emit()"
-               [attr.title]="sideNav.text ? null : 'Sign in'"
-               class="flex items-center gap-3 min-h-11 px-3 rounded-[10px] text-base-content/70 font-medium no-underline
-                      hover:bg-base-200 hover:text-base-content
-                      aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary aria-[current=page]:font-semibold">
-              <span class="material-icons text-[20px]" aria-hidden="true">login</span>
-              @if (sideNav.text) {
-                <span>Sign in</span>
-              } @else {
-                <span class="sr-only">Sign in</span>
-              }
-            </a>
-          }
-        }
         @if (sideNav.text) {
           <div class="text-xs font-semibold text-base-content/70 px-2">Theme</div>
         }
@@ -155,11 +121,9 @@ export class SideNav {
   sideNav!: ISideNav
   @Input()
   theme!: Theme
-  /** the session's status and user, as the store holds them */
+  /** the session's status, as the store holds it */
   @Input()
   sessionStatus!: SessionStatus
-  @Input()
-  user!: IUser | null
   @Output()
   toggleLabels = new EventEmitter<void>()
   @Output()
@@ -170,9 +134,6 @@ export class SideNav {
   /** the close button of the slide-out menu on phones */
   @Output()
   closeMenu = new EventEmitter<void>()
-
-  /** the avatar address that didn't load: the person icon takes its place */
-  readonly failedAvatar = signal<string | null>(null)
 
   private readonly router = inject(Router)
   private readonly setup = viewChild<ElementRef<HTMLDetailsElement>>('setup')
@@ -203,11 +164,6 @@ export class SideNav {
   @HostListener('document:click', ['$event'])
   closeFlyoutOnOutsideClick(event: Event): void {
     if (!this.setup()?.nativeElement.contains(event.target as Node)) this.closeFlyout()
-  }
-
-  /** the name, the login when the user has none */
-  displayName(user: IUser): string {
-    return user.name || user.login
   }
 
   private readonly closeButton = viewChild<ElementRef<HTMLButtonElement>>('closeButton')

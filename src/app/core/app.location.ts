@@ -4,6 +4,6 @@ import {Injectable} from '@angular/core'
 @Injectable({providedIn: 'root'})
 export class AppLocation {
   assign(url: string): void {
-    throw new Error('not implemented: ' + url)
+    window.location.assign(url)
   }
 }
