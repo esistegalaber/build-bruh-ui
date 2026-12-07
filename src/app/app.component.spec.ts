@@ -14,6 +14,7 @@ import {aUser, anOrganisation} from '../testing/data'
 describe('AppComponent', () => {
   const NO_ALERT: IAlert = {type: '', heading: '', message: ''}
   const SIGNED_OUT: SessionState = {status: 'signedOut', user: null, organisations: [], activeOrganisation: null}
+  const SIGNED_IN: SessionState = {status: 'signedIn', user: aUser(), organisations: [], activeOrganisation: null}
 
   function render(alert: IAlert = NO_ALERT, session: SessionState = SIGNED_OUT) {
     TestBed.configureTestingModule({
@@ -40,9 +41,11 @@ describe('AppComponent', () => {
   })
 
   it('shows the side nav from the store', () => {
-    const {byTestId} = render()
+    const {byTestId} = render(NO_ALERT, SIGNED_IN)
     expect(byTestId('side-nav-toggle').getAttribute('aria-expanded')).toBe('true')
     expect(byTestId('nav-builds')).toBeTruthy()
+    expect(byTestId('nav-setup')).toBeTruthy()
+    expect(byTestId('nav-home')).toBeNull()
   })
 
   it.each([
@@ -111,7 +114,7 @@ describe('AppComponent', () => {
     function renderOnPhone() {
       TestBed.configureTestingModule({
         imports: [AppComponent],
-        providers: [provideRouter([{path: '**', children: []}]), provideMockStore({initialState: {alert: NO_ALERT, nav: {sidenav: {text: false}}, session: {status: 'signedOut', user: null, organisations: [], activeOrganisation: null}}})]
+        providers: [provideRouter([{path: '**', children: []}]), provideMockStore({initialState: {alert: NO_ALERT, nav: {sidenav: {text: false}}, session: SIGNED_IN}})]
       })
       const fixture = TestBed.createComponent(AppComponent)
       fixture.detectChanges()
@@ -124,6 +127,7 @@ describe('AppComponent', () => {
       const {fixture, byTestId} = renderOnPhone()
       expect(fixture.componentInstance.nav().text).toBe(true)
       expect(byTestId('nav-builds').textContent).toContain('Builds')
+      expect(byTestId('nav-setup'), 'Setup in the phone menu').toBeTruthy()
       listeners.forEach((l) => l({matches: false}))
       expect(fixture.componentInstance.nav().text).toBe(false)
     })
@@ -152,7 +156,7 @@ describe('AppComponent', () => {
 
       byTestId('drawer-open').click()
       await fixture.whenStable()
-      byTestId('nav-home').dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}))
+      byTestId('nav-builds').dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}))
       await fixture.whenStable()
       expect(toggle().checked).toBe(false)
     })

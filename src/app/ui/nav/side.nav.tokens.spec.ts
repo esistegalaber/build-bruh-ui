@@ -36,15 +36,17 @@ describe('SideNav Tokens item', () => {
     expect(byTestId('nav-tokens').getAttribute('href')).toBe('/tokens')
     expect(byTestId('nav-tokens').closest('nav[aria-label="Main"]'), 'inside the Main navigation').not.toBeNull()
     expect(byTestId('nav-tokens').querySelector('.material-icons')?.textContent?.trim()).toBe('key')
-    expect(mainLabels()).toEqual(['Home', 'Build Sets', 'Builds', 'Deployments', 'Servers', 'Projects', 'Tokens'])
+    expect(mainLabels()).toEqual(['Build Sets', 'Builds', 'Deployments', 'Servers', 'Projects', 'Tokens'])
   })
 
   // TC10
-  it('collapsed, shows only the key icon, with Tokens as title and screen-reader label', async () => {
+  it('collapsed, lists Tokens with the key icon in the Setup flyout', async () => {
     await render('signedIn', false)
     expect(byTestId('nav-tokens'), 'the Tokens item').toBeTruthy()
-    expect(byTestId('nav-tokens').getAttribute('title')).toBe('Tokens')
-    expect(byTestId('nav-tokens').querySelector('.sr-only')?.textContent?.trim()).toBe('Tokens')
+    expect(byTestId('nav-tokens').closest('details'), 'inside the Setup flyout').not.toBeNull()
+    expect(byTestId('nav-tokens').getAttribute('href')).toBe('/tokens')
+    expect(byTestId('nav-tokens').textContent).toContain('Tokens')
+    expect(byTestId('nav-tokens').querySelector('.material-icons')?.textContent?.trim()).toBe('key')
   })
 
   // TC10

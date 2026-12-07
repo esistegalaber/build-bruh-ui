@@ -15,6 +15,8 @@ describe('SideNav', () => {
   const el = () => fixture.nativeElement as HTMLElement
   const byTestId = (id: string) => el().querySelector(`[data-testid="${id}"]`) as HTMLElement
 
+  const SIGNED_IN = {status: 'signedIn' as const, user: aUser()}
+
   /** the session as the store holds it; the nav of a signed-out visitor unless a test says otherwise */
   async function render(text = true, theme: Theme = 'light',
                         session: { status: SessionStatus, user: IUser | null } = {status: 'signedOut', user: null},
@@ -34,16 +36,17 @@ describe('SideNav', () => {
   }
 
   it('shows the logo text and a label for every page', async () => {
-    await render(true)
+    await render(true, 'light', SIGNED_IN)
     expect(el().textContent).toContain('Build Bruh')
-    const labels = ['nav-home', 'nav-build-sets', 'nav-builds', 'nav-deployments', 'nav-servers', 'nav-projects']
+    const labels = ['nav-build-sets', 'nav-builds', 'nav-deployments', 'nav-servers', 'nav-projects', 'nav-tokens']
       .map((id) => byTestId(id).querySelector('span:last-child')?.textContent?.trim())
-    expect(labels).toEqual(['Home', 'Build Sets', 'Builds', 'Deployments', 'Servers', 'Projects'])
+    expect(labels).toEqual(['Build Sets', 'Builds', 'Deployments', 'Servers', 'Projects', 'Tokens'])
+    expect(byTestId('nav-home'), 'the Home entry').toBeNull()
     expect(el().querySelectorAll('.sr-only')).toHaveLength(0)
   })
 
   it('collapsed, shows only icons and keeps the labels for screen readers', async () => {
-    await render(false)
+    await render(false, 'light', SIGNED_IN)
     expect(el().textContent).not.toContain('Build Bruh')
     expect(byTestId('nav-builds').querySelector('.sr-only')?.textContent).toBe('Builds')
     expect(byTestId('nav-builds').getAttribute('title')).toBe('Builds')
@@ -52,11 +55,12 @@ describe('SideNav', () => {
   })
 
   it('marks the link of the current page', async () => {
-    await render()
+    await render(true, 'light', SIGNED_IN)
     await TestBed.inject(Router).navigateByUrl('/builds')
     await fixture.whenStable()
     expect(byTestId('nav-builds').getAttribute('aria-current')).toBe('page')
-    expect(byTestId('nav-home').hasAttribute('aria-current')).toBe(false)
+    expect(byTestId('nav-build-sets').hasAttribute('aria-current')).toBe(false)
+    expect(byTestId('nav-home'), 'the Home entry').toBeNull()
   })
 
   it('asks to toggle the labels', async () => {
@@ -84,7 +88,7 @@ describe('SideNav', () => {
   })
 
   it('reports a chosen page and the close button of the slide-out menu', async () => {
-    await render()
+    await render(true, 'light', SIGNED_IN)
     let navigated = 0, closed = 0
     fixture.componentInstance.navigated.subscribe(() => navigated++)
     fixture.componentInstance.closeMenu.subscribe(() => closed++)
@@ -142,11 +146,11 @@ describe('SideNav', () => {
   })
 
   // TC5 (guard)
-  it('keeps exactly the six pages in the Main navigation, in order', async () => {
-    await render(true)
+  it('keeps exactly the six pages in the Main navigation, in order, the last three inside Setup', async () => {
+    await render(true, 'light', SIGNED_IN)
     const main = el().querySelector('nav[aria-label="Main"]') as HTMLElement
     const labels = Array.from(main.querySelectorAll('a')).map((a) => a.querySelector('span:last-child')?.textContent?.trim())
-    expect(labels).toEqual(['Home', 'Build Sets', 'Builds', 'Deployments', 'Servers', 'Projects'])
+    expect(labels).toEqual(['Build Sets', 'Builds', 'Deployments', 'Servers', 'Projects', 'Tokens'])
   })
 
   describe('sign in link', () => {
