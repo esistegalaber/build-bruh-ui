@@ -3,7 +3,6 @@ import {ComponentFixture, TestBed} from '@angular/core/testing'
 import {provideRouter} from '@angular/router'
 import {SideNav} from './side.nav'
 import {SessionStatus} from '../../core'
-import {aUser} from '../../../testing/data'
 
 @Component({template: ''})
 class EmptyPage {
@@ -22,7 +21,6 @@ describe('SideNav Tokens item', () => {
     fixture.componentRef.setInput('sideNav', {text})
     fixture.componentRef.setInput('theme', 'light')
     fixture.componentRef.setInput('sessionStatus', status)
-    fixture.componentRef.setInput('user', status === 'signedIn' ? aUser() : null)
     await fixture.whenStable()
   }
 

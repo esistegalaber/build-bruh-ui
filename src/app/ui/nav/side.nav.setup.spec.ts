@@ -3,7 +3,6 @@ import {ComponentFixture, TestBed} from '@angular/core/testing'
 import {provideRouter, Router} from '@angular/router'
 import {SideNav} from './side.nav'
 import {SessionStatus} from '../../core'
-import {aUser} from '../../../testing/data'
 
 @Component({template: ''})
 class EmptyPage {
@@ -45,7 +44,6 @@ describe('SideNav Setup menu', () => {
     fixture.componentRef.setInput('sideNav', {text})
     fixture.componentRef.setInput('theme', 'light')
     fixture.componentRef.setInput('sessionStatus', status)
-    fixture.componentRef.setInput('user', status === 'signedIn' ? aUser() : null)
     await fixture.whenStable()
   }
 
@@ -116,10 +114,7 @@ describe('SideNav Setup menu', () => {
     expect(Array.from(el().querySelectorAll('nav[aria-label="Main"] a')).map((a) => a.getAttribute('href')), 'links in Main').toEqual([])
     expect(el().querySelector('nav[aria-label="Main"] summary'), 'a Setup summary in Main').toBeNull()
     expect(byTestId('nav-setup'), 'Setup').toBeNull()
-    if (status === 'signedOut') {
-      expect(byTestId('nav-sign-in'), 'the Sign in link').toBeTruthy()
-      expect(byTestId('nav-sign-in').getAttribute('href')).toBe('/login')
-    }
+    expect(byTestId('nav-sign-in'), 'the Sign in link').toBeNull()
   })
 
   // TC8 (guard)

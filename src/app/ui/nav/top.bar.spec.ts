@@ -2,8 +2,8 @@ import {Component} from '@angular/core'
 import {ComponentFixture, TestBed} from '@angular/core/testing'
 import {provideRouter} from '@angular/router'
 import {TopBar} from './top.bar'
-import {IOrganisation, SessionStatus} from '../../core'
-import {anOrganisation} from '../../../testing/data'
+import {IOrganisation, IUser, SessionStatus} from '../../core'
+import {aUser, anOrganisation} from '../../../testing/data'
 
 @Component({template: ''})
 class EmptyPage {
@@ -27,12 +27,16 @@ describe('TopBar', () => {
   const alpha = () => anOrganisation({login: 'Alpha', avatarUrl: 'https://avatars.githubusercontent.com/u/1'})
   const zeta = () => anOrganisation({login: 'zeta-org', avatarUrl: 'https://avatars.githubusercontent.com/u/2'})
 
-  async function render(status: SessionStatus, organisations: IOrganisation[] = [], active: string | null = null) {
+  const userButton = () => byTestId('nav-user')
+  const signOutButton = () => byTestId('nav-sign-out')
+
+  async function render(status: SessionStatus, organisations: IOrganisation[] = [], active: string | null = null, user: IUser | null = aUser()) {
     TestBed.configureTestingModule({imports: [TopBar], providers: [provideRouter([{path: '**', component: EmptyPage}])]})
     fixture = TestBed.createComponent(TopBar)
     fixture.componentRef.setInput('sessionStatus', status)
     fixture.componentRef.setInput('organisations', organisations)
     fixture.componentRef.setInput('activeOrganisation', active)
+    fixture.componentRef.setInput('user', user)
     await fixture.whenStable()
   }
 
@@ -44,9 +48,10 @@ describe('TopBar', () => {
     expect(topBar().contains(trigger()), 'the trigger inside the top bar').toBe(true)
     expect(visibleText(trigger())).toBe('zeta-org')
     expect(trigger().querySelector('img')?.getAttribute('src')).toBe('https://avatars.githubusercontent.com/u/2')
-    // right end: no link, button or image of the top bar follows the switcher
+    // only the user menu follows the switcher: no other link, button or image of the top bar does
     const following = Array.from(topBar().querySelectorAll('a, button, img'))
-      .filter((e) => !switcher().contains(e) && !!(switcher().compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING))
+      .filter((e) => !switcher().contains(e) && !userButton()?.closest('.dropdown')?.contains(e)
+        && !!(switcher().compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING))
     expect(following, 'what follows the switcher').toEqual([])
   })
 
@@ -76,5 +81,34 @@ describe('TopBar', () => {
     expect(switcher().textContent?.trim()).toBe('No organisation')
     expect(trigger(), 'the dropdown trigger').toBeNull()
     expect(options()).toHaveLength(0)
+  })
+
+  // TC1 (sign-out)
+  it.each([
+    {name: 'signed out', status: 'signedOut' as const},
+    {name: 'still loading', status: 'unknown' as const},
+  ])('shows the user menu with the name and Sign out while signed in, and none when $name', async ({status}) => {
+    await render('signedIn', [alpha(), zeta()], 'Alpha', aUser({name: 'The Octocat', login: 'octocat'}))
+    expect(topBar(), 'the top bar').toBeTruthy()
+    expect(userButton(), 'the menu button while signed in').toBeTruthy()
+    expect(userButton().tagName).toBe('BUTTON')
+    expect(topBar().contains(userButton()), 'the button inside the top bar').toBe(true)
+    expect(userButton().getAttribute('aria-label')).toContain('The Octocat')
+    expect(!!(switcher().compareDocumentPosition(userButton()) & Node.DOCUMENT_POSITION_FOLLOWING), 'next to the switcher, after it').toBe(true)
+    const dropdown = userButton().closest('.dropdown') as HTMLElement
+    expect(dropdown, 'the dropdown').toBeTruthy()
+    expect(dropdown.textContent).toContain('The Octocat')
+    expect(signOutButton(), 'the Sign out item').toBeTruthy()
+    expect(dropdown.contains(signOutButton()), 'Sign out in the dropdown').toBe(true)
+    expect(signOutButton().tagName).toBe('BUTTON')
+    expect(signOutButton().textContent).toContain('Sign out')
+
+    fixture.componentRef.setInput('sessionStatus', status)
+    await fixture.whenStable()
+    expect(topBar(), 'the top bar').toBeTruthy()
+    expect(userButton(), 'the menu button').toBeNull()
+    expect(signOutButton(), 'the Sign out item').toBeNull()
+    expect(el().textContent).not.toContain('The Octocat')
+    expect(el().textContent).not.toContain('Sign out')
   })
 })

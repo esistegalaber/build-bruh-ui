@@ -1,5 +1,5 @@
 import {ChangeDetectionStrategy, Component, EventEmitter, Input, Output} from '@angular/core'
-import {IOrganisation, SessionStatus} from '../../core'
+import {IOrganisation, IUser, SessionStatus} from '../../core'
 import {OrganisationSwitcher} from './organisation.switcher'
 
 /** The bar across the top of every screen: what is projected into it at its left (on phones the menu button and the logo), and at its right end the active organisation's switcher while signed in. */
@@ -32,4 +32,10 @@ export class TopBar {
   /** the login of the organisation chosen in the dropdown */
   @Output()
   organisationSelected = new EventEmitter<string>()
+  /** the signed-in user */
+  @Input()
+  user: IUser | null = null
+  /** the user chose Sign out */
+  @Output()
+  signOut = new EventEmitter<void>()
 }

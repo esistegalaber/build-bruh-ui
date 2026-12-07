@@ -8,7 +8,7 @@ import {toggleSideNavState} from './core/state/nav/nav.actions'
 import {clearAlert} from './core/state/alerts/alert.actions'
 import * as CoreActions from './core/actions'
 import {IAlert, SessionState} from './core'
-import {organisationSwitched} from './core/state/session/session.actions'
+import {organisationSwitched, signOutRequested} from './core/state/session/session.actions'
 import {aUser, anOrganisation} from '../testing/data'
 
 describe('AppComponent', () => {
@@ -49,13 +49,24 @@ describe('AppComponent', () => {
   })
 
   it.each([
-    {name: 'a signed-out visitor', session: SIGNED_OUT, shown: 'nav-sign-in', hidden: 'nav-user'},
-    {name: 'a signed-in user', session: {status: 'signedIn', user: aUser(), organisations: [], activeOrganisation: null} as SessionState, shown: 'nav-user', hidden: 'nav-sign-in'},
-    {name: 'a pending session', session: {status: 'unknown', user: null, organisations: [], activeOrganisation: null} as SessionState, shown: null, hidden: 'nav-user'},
-  ])('shows the session from the store in the side nav for $name', ({session, shown, hidden}) => {
-    const {byTestId} = render(NO_ALERT, session)
-    if (shown) expect(byTestId(shown)).toBeTruthy()
-    expect(byTestId(hidden)).toBeNull()
+    {name: 'a signed-out visitor', session: SIGNED_OUT, inTopBar: false},
+    {name: 'a signed-in user', session: {status: 'signedIn', user: aUser(), organisations: [], activeOrganisation: null} as SessionState, inTopBar: true},
+    {name: 'a pending session', session: {status: 'unknown', user: null, organisations: [], activeOrganisation: null} as SessionState, inTopBar: false},
+  ])('shows the session from the store in the top bar, and neither the user nor Sign in in the side nav, for $name', ({session, inTopBar}) => {
+    const {fixture, byTestId} = render(NO_ALERT, session)
+    const sideNav = fixture.nativeElement.querySelector('bz-sidenav') as HTMLElement
+    expect(sideNav, 'the side nav').toBeTruthy()
+    expect(sideNav.querySelector('[data-testid="nav-user"]'), 'the user in the side nav').toBeNull()
+    expect(sideNav.querySelector('[data-testid="nav-sign-in"]'), 'the Sign in link in the side nav').toBeNull()
+    expect(!!byTestId('top-bar').querySelector('[data-testid="nav-user"]'), 'the user menu in the top bar').toBe(inTopBar)
+  })
+
+  // TC2 (sign-out)
+  it('dispatches signOutRequested when Sign out is clicked in the user menu', () => {
+    const {dispatched, byTestId} = render(NO_ALERT, SIGNED_IN)
+    expect(byTestId('nav-sign-out'), 'the Sign out item').toBeTruthy()
+    byTestId('nav-sign-out').click()
+    expect(dispatched).toHaveBeenCalledWith(signOutRequested())
   })
 
   // TC1 (the sidebar expanded or collapsed)
