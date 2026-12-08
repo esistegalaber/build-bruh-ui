@@ -19,6 +19,7 @@ import {serversReducer} from "./app/core/state/servers/server.reducer";
 import {ServerEffects} from "./app/core/state/servers/server.effects";
 import {sessionReducer} from "./app/core/state/session/session.reducer";
 import {SessionEffects} from "./app/core/state/session/session.effects";
+import {AlertEffects} from "./app/core/state/alerts/alert.effects";
 import {resetOnOrganisationSwitch} from "./app/core/state/reset-on-organisation-switch";
 
 if (environment.production) {
@@ -35,7 +36,7 @@ bootstrapApplication(AppComponent, {
       'servers': serversReducer,
       'session': sessionReducer
     }, {metaReducers: [resetOnOrganisationSwitch]}),
-    provideEffects(StatsEffects, ProjectEffects, ServerEffects, SessionEffects),
+    provideEffects(StatsEffects, ProjectEffects, ServerEffects, SessionEffects, AlertEffects),
     provideStoreDevtools({maxAge: 25, logOnly: environment.production}),
     provideRouter(appRoutes),
     provideHttpClient(withInterceptors([teamInterceptor]))
