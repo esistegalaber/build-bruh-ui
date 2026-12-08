@@ -132,8 +132,67 @@ describe('BuildsAccordion', () => {
       const {rows} = await render([buildWith(10)])
       return rows()[0].querySelector('.collapse-title') as HTMLElement
     }
+    // The column tracks a list defines with a `grid-cols-[...]` class or a `grid-template-columns` style, split at the top level.
+    function columnsOf(el: HTMLElement): string[] | undefined {
+      const fromClass = Array.from(el.classList).map((c) => /^grid-cols-\[(.+)\]$/.exec(c)?.[1]).find((v) => v)
+      const fromStyle = /grid-template-columns:\s*([^;]+)/.exec(el.getAttribute('style') ?? '')?.[1]
+      const value = fromClass ?? fromStyle
+      if (!value) return undefined
+      const tracks: string[] = []
+      let depth = 0
+      let current = ''
+      for (const ch of value.replaceAll('_', ' ')) {
+        if (ch === '(') depth++
+        if (ch === ')') depth--
+        if (ch === ' ' && depth === 0) {
+          if (current) tracks.push(current)
+          current = ''
+        } else {
+          current += ch
+        }
+      }
+      if (current) tracks.push(current)
+      return tracks
+    }
+    async function twoRows() {
+      const {rows} = await render([build(10, 'backend', 'main', 10, {}), build(3, 'ui-long-name', 'feature/x', 3, {})])
+      const titles = rows().map((r) => r.querySelector('.collapse-title') as HTMLElement)
+      return {rows: rows(), titles, list: lineOf(rows()[0], rows()[1])}
+    }
 
-    // build-row-on-one-line TC1
+    // align-build-row-columns TC1
+    it('defines shared columns on the list and takes them over in every row title with subgrid', async () => {
+      const {titles, list} = await twoRows()
+      expect(list.classList.contains('grid'), 'the list is a grid').toBe(true)
+      const tracks = columnsOf(list)
+      expect(tracks, 'the columns of the list').toBeDefined()
+      expect(tracks, 'icon, project, icon, branch, #N').toHaveLength(5)
+      expect(tracks![3], 'the branch column may shrink and takes the rest').toMatch(/1fr/)
+      for (const t of titles) {
+        expect(t.classList.contains('grid'), 'a row title is a grid').toBe(true)
+        const subgrid = Array.from(t.classList).some((c) => c.includes('subgrid')) || /grid-template-columns:\s*subgrid/.test(t.getAttribute('style') ?? '')
+        expect(subgrid, 'a row title takes over the columns with subgrid').toBe(true)
+        expect(Array.from(t.children).map((c) => c.textContent?.trim()), 'one cell per column').toHaveLength(5)
+      }
+      expect(Array.from(titles[1].children).map((c) => c.textContent?.trim()), 'the cells in column order')
+        .toEqual(['folder', 'ui-long-name', 'call_split', 'feature/x', '#3'])
+    })
+
+    // align-build-row-columns TC2
+    it('caps the project column at about half the width and truncates the project in its cell', async () => {
+      const {titles, list} = await twoRows()
+      const tracks = columnsOf(list)
+      expect(tracks, 'the columns of the list').toBeDefined()
+      const percents = Array.from((tracks?.[1] ?? '').matchAll(/(\d+(?:\.\d+)?)%/g)).map((m) => Number(m[1]))
+      expect(percents.some((p) => p >= 40 && p <= 60), 'the project column is capped at about 50%').toBe(true)
+      const project = showing(titles[0], 'backend')
+      expect(project, 'the element showing the project').toBeTruthy()
+      const classes = classesOf(chain(project, titles[0]).slice(0, -1))
+      expect(classes, 'the project cell may shrink').toContain('min-w-0')
+      expect(classes, 'the project cell cuts its text').toContain('truncate')
+    })
+
+    // build-row-on-one-line TC1, adjusted by align-build-row-columns TC3 (guard): the line may be a grid now
     it('puts the project and the branch on one line that does not wrap', async () => {
       const t = await title()
       const project = showing(t, 'backend')
@@ -142,7 +201,7 @@ describe('BuildsAccordion', () => {
       expect(branch, 'the element showing the branch').toBeTruthy()
       const line = lineOf(project, branch)
       expect(line, 'an element holding both').toBeTruthy()
-      expect(line.classList.contains('flex') || line.classList.contains('inline-flex'), 'a flex line').toBe(true)
+      expect(['flex', 'inline-flex', 'grid', 'inline-grid'].some((c) => line.classList.contains(c)), 'a flex or grid line').toBe(true)
       const wrapping = classesOf([...chain(project, t), ...chain(branch, t)]).filter((c) => /^(flex-col|flex-wrap|flex-col-reverse|flex-wrap-reverse)$/.test(c))
       expect(wrapping, 'classes that stack or wrap the line').toEqual([])
     })
@@ -160,7 +219,7 @@ describe('BuildsAccordion', () => {
       expect(t.textContent, 'the old tile').not.toContain('inventory_2')
     })
 
-    // build-row-on-one-line TC3
+    // build-row-on-one-line TC3, part of align-build-row-columns TC3 (guard)
     it('titles the project and the branch with their full text and truncates the branch', async () => {
       const t = await title()
       const project = showing(t, 'backend')
@@ -175,7 +234,7 @@ describe('BuildsAccordion', () => {
       expect(branchClasses, 'the branch may shrink').toContain('min-w-0')
     })
 
-    // build-row-on-one-line TC4 (guard)
+    // build-row-on-one-line TC4, align-build-row-columns TC4 (guard)
     it('guard: still shows project, branch and build number and names the toggle after them', async () => {
       const {el, rows} = await render([buildWith(10)])
       const t = rows()[0].querySelector('.collapse-title') as HTMLElement
@@ -186,7 +245,7 @@ describe('BuildsAccordion', () => {
       expect(el.querySelector('[data-testid=build-10]')?.getAttribute('aria-label')).toBe('Show the data of backend main #10')
     })
 
-    // build-row-on-one-line TC5 (guard)
+    // build-row-on-one-line TC5, align-build-row-columns TC4 (guard)
     it('guard: gives the project and the branch the same text style', async () => {
       const t = await title()
       const textStyle = (e: HTMLElement) => Array.from(new Set(classesOf(chain(e, t)).filter((c) => /^(text-|font-)/.test(c)))).sort()
