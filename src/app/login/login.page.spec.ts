@@ -5,6 +5,7 @@ import {LoginPage} from './login.page'
 
 describe('LoginPage', () => {
   const GITHUB_START = '/api/auth/oauth2/authorization/github'
+  const GITLAB_START = '/api/auth/oauth2/authorization/gitlab'
 
   async function render(url: string) {
     TestBed.configureTestingModule({providers: [provideRouter([{path: 'login', component: LoginPage}])]})
@@ -16,21 +17,32 @@ describe('LoginPage', () => {
       el,
       headings: () => Array.from(el.querySelectorAll('h1, h2, h3')).map(text),
       githubLink: () => Array.from(el.querySelectorAll('a')).find((a) => text(a)?.includes('GitHub')) as HTMLAnchorElement | undefined,
-      gitlabButton: () => Array.from(el.querySelectorAll('button')).find((b) => text(b)?.includes('GitLab')) as HTMLButtonElement | undefined,
+      byTestId: (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null,
       alert: () => el.querySelector('[role="alert"]'),
       text
     }
   }
 
-  // TC1
-  it('offers GitHub as a link to the API, GitLab as a disabled coming-soon button, and no alert', async () => {
+  // TC1 (task 02-gitlab-button)
+  it('offers GitLab as an enabled link to the API, without "Coming soon"', async () => {
+    const page = await render('/login')
+    const gitlab = page.byTestId('sign-in-gitlab')
+    expect(gitlab, 'the GitLab sign-in').toBeTruthy()
+    expect(gitlab?.tagName, 'a link').toBe('A')
+    expect(gitlab?.getAttribute('href')).toBe(GITLAB_START)
+    expect(gitlab?.hasAttribute('disabled'), 'disabled attribute').toBe(false)
+    expect(gitlab?.getAttribute('aria-disabled'), 'aria-disabled').not.toBe('true')
+    expect(gitlab?.classList.contains('btn-disabled'), 'btn-disabled class').toBe(false)
+    expect(page.text(gitlab)).toContain('GitLab')
+    expect(page.text(page.el)).not.toContain('Coming soon')
+  })
+
+  // TC2 (task 02-gitlab-button, guard)
+  it('still offers GitHub as a link to the API, with no alert', async () => {
     const page = await render('/login')
     expect(page.headings()).toContain('Sign in')
+    expect(page.byTestId('sign-in-github')?.getAttribute('href')).toBe(GITHUB_START)
     expect(page.githubLink()?.getAttribute('href')).toBe(GITHUB_START)
-    const gitlab = page.gitlabButton()
-    expect(gitlab, 'GitLab button').toBeTruthy()
-    expect(gitlab?.disabled).toBe(true)
-    expect(page.text(gitlab)).toContain('Coming soon')
     expect(page.alert()).toBeNull()
   })
 

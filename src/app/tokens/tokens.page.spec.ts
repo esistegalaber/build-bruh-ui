@@ -11,7 +11,6 @@ import {IToken, SessionStatus} from '../core'
 import {aToken, aUser, anOrganisation} from '../../testing/data'
 import {inTimeZone} from '../../testing/timezone'
 
-const GITHUB_SIGN_IN = '/api/auth/oauth2/authorization/github'
 const SECRET = 'bruh_Zf3k9QpA0123456789abcdefghijklmnopqrstuvw'
 
 describe('TokensPage', () => {
@@ -187,13 +186,13 @@ describe('TokensPage', () => {
     })
   })
 
-  // TC9
-  it('asks a signed-out visitor to sign in, with a link to the sign-in, and calls no API', async () => {
-    const {text, el, byTestId, all} = await render(stateOf({status: 'signedOut'}))
+  // TC3 (task 02-gitlab-button)
+  it('has no signed-out view of its own for a signed-out visitor, and calls no API', async () => {
+    const {text, byTestId, all} = await render(stateOf({status: 'signedOut'}))
     const http = TestBed.inject(HttpTestingController)
-    expect(text()).toContain('Sign in to manage tokens')
-    const hrefs = Array.from(el.querySelectorAll('a')).map((a) => a.getAttribute('href'))
-    expect(hrefs.some((href) => href === GITHUB_SIGN_IN || href === '/login'), `a sign-in link among ${JSON.stringify(hrefs)}`).toBe(true)
+    expect(byTestId('tokens-signed-out'), 'the signed-out view').toBeNull()
+    expect(byTestId('tokens-sign-in'), 'the sign-in link').toBeNull()
+    expect(text()).not.toContain('Sign in to manage tokens')
     expect(text()).not.toContain('No organisation')
     expect(byTestId('token-name')).toBeNull()
     expect(all('token-row')).toHaveLength(0)
@@ -208,5 +207,15 @@ describe('TokensPage', () => {
     expect(text()).not.toContain('Sign in to manage tokens')
     expect(byTestId('token-name')).toBeNull()
     http.expectNone(() => true)
+  })
+
+  // TC5 (task 02-gitlab-button)
+  it('names both GitHub and GitLab for a signed-in user without an organisation', async () => {
+    const {byTestId} = await render(stateOf({status: 'signedIn', active: null, organisations: []}))
+    const message = byTestId('tokens-no-organisation')
+    expect(message, 'the no-organisation message').toBeTruthy()
+    const text = message.textContent!.replace(/\s+/g, ' ')
+    expect(text).toContain('GitHub')
+    expect(text).toContain('GitLab')
   })
 })
