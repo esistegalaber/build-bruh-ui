@@ -1,5 +1,5 @@
 import {ChangeDetectionStrategy, Component, EventEmitter, Input, Output, signal} from '@angular/core'
-import {IUser} from '../../core'
+import {IOrganisation, IUser} from '../../core'
 
 /** The signed-in user's avatar (the person icon when it has none or fails to load) as a menu button, with a dropdown that shows the name and Sign out. */
 @Component({
@@ -31,6 +31,14 @@ import {IUser} from '../../core'
 export class UserMenu {
   @Input()
   user: IUser | null = null
+  /** the user's organisations and the login of the active one (stub: not rendered yet) */
+  @Input()
+  organisations: IOrganisation[] = []
+  @Input()
+  activeOrganisation: string | null = null
+  /** the login of the organisation chosen in the dropdown (stub: never emitted yet) */
+  @Output()
+  organisationSelected = new EventEmitter<string>()
   /** the user chose Sign out */
   @Output()
   signOut = new EventEmitter<void>()
