@@ -35,7 +35,7 @@ export interface paths {
         put?: never;
         /**
          * Sign out
-         * @description Ends the browser session and deletes the session cookie. Answers `204` with an empty body and no redirect, also when nobody is signed in. Only `POST` signs out. Build Bruh's session ends; the GitHub session stays.
+         * @description Ends the browser session and deletes the session cookie. Answers `204` with an empty body and no redirect, also when nobody is signed in. Only `POST` signs out. Build Bruh's session ends; the session at GitHub or GitLab stays.
          */
         post: operations["signOut"];
         delete?: never;
@@ -99,7 +99,7 @@ export interface components {
              * @example github
              * @enum {string}
              */
-            provider: "github";
+            provider: "github" | "gitlab";
             /**
              * @description The user's login at the provider.
              * @example octocat
@@ -115,13 +115,13 @@ export interface components {
              * @example https://avatars.githubusercontent.com/u/583231
              */
             avatarUrl?: string | null;
-            /** @description Starts with the user's own GitHub account, their Solo-Team, which only they can use. Then the GitHub organisations the user belonged to at sign-in (at most 30), sorted by login ignoring case. Only the Solo-Team when there are none or GitHub's answer could not be read. Changes at GitHub show after the next sign-in. */
+            /** @description Starts with the user's own account at the provider, their Solo-Team, which only they can use. Then the GitHub organisations or the top-level GitLab groups the user belonged to at sign-in (at most 30), sorted by login ignoring case. Only the Solo-Team when there are none or the provider's answer could not be read. Changes at the provider show after the next sign-in. */
             organisations: components["schemas"]["IOrganisation"][];
         };
-        /** @description A GitHub organisation of the signed-in user. */
+        /** @description A GitHub organisation or a GitLab group of the signed-in user. */
         IOrganisation: {
             /**
-             * @description The organisation's login at GitHub.
+             * @description The organisation's login at GitHub, or the group's path at GitLab.
              * @example esistegalaber
              */
             login: string;
