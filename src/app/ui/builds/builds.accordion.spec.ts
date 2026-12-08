@@ -45,14 +45,22 @@ describe('BuildsAccordion', () => {
     expect(rows()[0].querySelector('.collapse-title .badge')).toBeNull()
     expect(title).not.toContain('tests ok')
     expect(title).not.toContain('e6859b79b736')
-    expect(rows()[0].querySelector('.collapse-content')?.textContent).not.toContain('e6859b79b73630f6250f569a')
+    // The legacy labels in this fixture are part of the object, so the JSON of the whole build shows them (show-build-json):
+    // what must not appear is a chip or badge for them.
+    expect(rows()[0].querySelector('.collapse-content .badge'), 'a badge in the expandable part').toBeNull()
+    expect(rows()[0].querySelector('.collapse-content bb-label-chip'), 'a label chip in the expandable part').toBeNull()
   })
 
-  it('lists only the build id in the expandable part', async () => {
-    const {rows} = await render([buildWith(10, [['integration-test', 'broken'], ['revision', 'abc'], ['jenkins-build', 'http://j/1']])])
-    const keys = Array.from(rows()[0].querySelectorAll('dt')).map((dt) => dt.textContent?.trim())
-    expect(keys).toEqual(['Build Bruh ID'])
-    expect(rows()[0].querySelector('dd')?.textContent?.trim()).toBe('10')
+  // show-build-json TC2
+  it('shows no "Build Bruh ID" field and no "Data" heading in the expandable part', async () => {
+    const {rows, expand} = await render([build(10, 'backend', 'main', 10, {commit: 'abc'})])
+    await expand(10)
+    const content = rows()[0].querySelector('.collapse-content') as HTMLElement
+    expect(content.textContent, 'the ID field label').not.toContain('Build Bruh ID')
+    expect(content.querySelectorAll('dt, dd'), 'a definition list for the ID').toHaveLength(0)
+    const headings = Array.from(content.querySelectorAll('*')).filter((e) =>
+      Array.from(e.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join('').trim() === 'Data')
+    expect(headings, 'a "Data" heading').toHaveLength(0)
   })
 
   // branch-as-prominent-as-project TC1
@@ -84,7 +92,7 @@ describe('BuildsAccordion', () => {
     expect(el.querySelector('[data-testid=build-10]')?.getAttribute('aria-label')).toBe('Show the data of backend main #10')
   })
 
-  // data-contract-copy TC3
+  // data-contract-copy TC3 (adjusted by show-build-json: the JSON of the whole build may name the legacy labels, the chips must stay away)
   it('shows no label chip when a row is expanded', async () => {
     const {el, rows, expand} = await render([
       buildWith(10, [['integration-test', 'broken'], ['jenkins-build', 'http://j/1'], ['part-of-build-set', 'main']])])
@@ -93,7 +101,7 @@ describe('BuildsAccordion', () => {
     expect(el.querySelector('[data-testid=label-chip]'), 'a label chip').toBeNull()
     expect(el.querySelector('bb-label-chip'), 'a bb-label-chip').toBeNull()
     expect(el.querySelector('[data-testid=label-link]'), 'a label link').toBeNull()
-    expect(rows()[0].querySelector('.collapse-content')?.textContent).not.toContain('integration-test')
+    expect(rows()[0].querySelector('.collapse-content .badge'), 'a badge in the expandable part').toBeNull()
   })
 
   describe('one-line title', () => {
@@ -234,7 +242,7 @@ describe('BuildsAccordion', () => {
       expect(branchClasses, 'the branch may shrink').toContain('min-w-0')
     })
 
-    // build-row-on-one-line TC4, align-build-row-columns TC4 (guard)
+    // build-row-on-one-line TC4, align-build-row-columns TC4, show-build-json TC4 (guard)
     it('guard: still shows project, branch and build number and names the toggle after them', async () => {
       const {el, rows} = await render([buildWith(10)])
       const t = rows()[0].querySelector('.collapse-title') as HTMLElement
@@ -265,22 +273,24 @@ describe('BuildsAccordion', () => {
       tags: ['nightly', 'release']
     }
 
-    // show-data TC1
-    it('shows the data of an expanded build as pretty-printed JSON', async () => {
-      const {rows, expand} = await render([build(10, 'backend', 'main', 10, data)])
-      await expand(10)
+    // show-build-json TC1 (replaces show-data TC1: the whole build, not only its data)
+    it('shows the whole build of an expanded row as pretty-printed JSON', async () => {
+      const b = build(42, 'backend', 'main', 10, {commit: 'abc'})
+      const {rows, expand} = await render([b])
+      await expand(42)
       const shown = rows()[0].querySelector('[data-testid=build-data]')
-      expect(shown, 'the build data').toBeTruthy()
-      expect(shown?.textContent).toBe(JSON.stringify(data, null, 2))
-      expect(rows()[0].textContent).not.toContain('No data')
+      expect(shown, 'the build JSON').toBeTruthy()
+      expect(shown?.textContent).toBe(JSON.stringify(b, null, 2))
     })
 
-    // show-data TC2
-    it('says "No data" for a build with empty data, instead of an empty block', async () => {
+    // show-build-json TC3 (replaces show-data TC2: no "No data")
+    it('shows the JSON of a build with empty data, with "data": {} and no "No data"', async () => {
       const {rows, expand} = await render([build(10, 'backend', 'main', 10, {})])
       await expand(10)
-      expect(rows()[0].querySelector('.collapse-content')?.textContent).toContain('No data')
-      expect(rows()[0].querySelector('[data-testid=build-data]')).toBeNull()
+      const shown = rows()[0].querySelector('[data-testid=build-data]')
+      expect(shown, 'the build JSON').toBeTruthy()
+      expect(shown?.textContent).toContain('"data": {}')
+      expect(rows()[0].textContent).not.toContain('No data')
     })
   })
 })
