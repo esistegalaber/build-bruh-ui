@@ -96,6 +96,109 @@ describe('BuildsAccordion', () => {
     expect(rows()[0].querySelector('.collapse-content')?.textContent).not.toContain('integration-test')
   })
 
+  describe('one-line title', () => {
+    // The element whose own text is exactly the given text (an icon inside it doesn't count).
+    function showing(root: HTMLElement, text: string): HTMLElement {
+      return Array.from(root.querySelectorAll('*')).find((e) =>
+        Array.from(e.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join('').trim() === text) as HTMLElement
+    }
+    // The element, then its ancestors up to and including the title.
+    function chain(start: HTMLElement, title: HTMLElement): HTMLElement[] {
+      const list: HTMLElement[] = []
+      for (let e: HTMLElement | null = start; e; e = e.parentElement) {
+        list.push(e)
+        if (e === title) break
+      }
+      return list
+    }
+    // The closest element that holds both.
+    function lineOf(a: HTMLElement, b: HTMLElement): HTMLElement {
+      let e: HTMLElement | null = a
+      while (e && !e.contains(b)) e = e.parentElement
+      return e as HTMLElement
+    }
+    const classesOf = (list: HTMLElement[]) => list.flatMap((e) => Array.from(e.classList))
+    // The visible texts of the title in document order, with the element each one sits in.
+    function texts(title: HTMLElement): {text: string, parent: HTMLElement}[] {
+      const walker = document.createTreeWalker(title, NodeFilter.SHOW_TEXT)
+      const found: {text: string, parent: HTMLElement}[] = []
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const text = n.textContent?.trim()
+        if (text) found.push({text, parent: n.parentElement as HTMLElement})
+      }
+      return found
+    }
+    async function title() {
+      const {rows} = await render([buildWith(10)])
+      return rows()[0].querySelector('.collapse-title') as HTMLElement
+    }
+
+    // build-row-on-one-line TC1
+    it('puts the project and the branch on one line that does not wrap', async () => {
+      const t = await title()
+      const project = showing(t, 'backend')
+      const branch = showing(t, 'main')
+      expect(project, 'the element showing the project').toBeTruthy()
+      expect(branch, 'the element showing the branch').toBeTruthy()
+      const line = lineOf(project, branch)
+      expect(line, 'an element holding both').toBeTruthy()
+      expect(line.classList.contains('flex') || line.classList.contains('inline-flex'), 'a flex line').toBe(true)
+      const wrapping = classesOf([...chain(project, t), ...chain(branch, t)]).filter((c) => /^(flex-col|flex-wrap|flex-col-reverse|flex-wrap-reverse)$/.test(c))
+      expect(wrapping, 'classes that stack or wrap the line').toEqual([])
+    })
+
+    // build-row-on-one-line TC2
+    it('shows an aria-hidden folder icon right before the project and no inventory_2 icon', async () => {
+      const t = await title()
+      const shown = texts(t)
+      const at = shown.findIndex((s) => s.text === 'backend')
+      expect(at, 'the project text').toBeGreaterThan(-1)
+      const before = shown[at - 1]
+      expect(before?.text, 'the text right before the project').toBe('folder')
+      expect(before.parent.classList.contains('material-icons'), 'a Material icon').toBe(true)
+      expect(before.parent.closest('[aria-hidden=true]'), 'an aria-hidden icon').toBeTruthy()
+      expect(t.textContent, 'the old tile').not.toContain('inventory_2')
+    })
+
+    // build-row-on-one-line TC3
+    it('titles the project and the branch with their full text and truncates the branch', async () => {
+      const t = await title()
+      const project = showing(t, 'backend')
+      const branch = showing(t, 'main')
+      const line = lineOf(project, branch)
+      // The element itself or an ancestor below the line may carry the attribute or the class.
+      const own = (start: HTMLElement) => chain(start, t).slice(0, chain(start, t).indexOf(line))
+      expect(own(project).map((e) => e.getAttribute('title')), 'the title of the project').toContain('backend')
+      expect(own(branch).map((e) => e.getAttribute('title')), 'the title of the branch').toContain('main')
+      const branchClasses = classesOf(own(branch))
+      expect(branchClasses, 'the branch cuts its text').toContain('truncate')
+      expect(branchClasses, 'the branch may shrink').toContain('min-w-0')
+    })
+
+    // build-row-on-one-line TC4 (guard)
+    it('guard: still shows project, branch and build number and names the toggle after them', async () => {
+      const {el, rows} = await render([buildWith(10)])
+      const t = rows()[0].querySelector('.collapse-title') as HTMLElement
+      const shown = texts(t).map((s) => s.text)
+      expect(shown).toContain('backend')
+      expect(shown).toContain('main')
+      expect(shown).toContain('#10')
+      expect(el.querySelector('[data-testid=build-10]')?.getAttribute('aria-label')).toBe('Show the data of backend main #10')
+    })
+
+    // build-row-on-one-line TC5 (guard)
+    it('guard: gives the project and the branch the same text style', async () => {
+      const t = await title()
+      const textStyle = (e: HTMLElement) => Array.from(new Set(classesOf(chain(e, t)).filter((c) => /^(text-|font-)/.test(c)))).sort()
+      const project = showing(t, 'backend')
+      const branch = showing(t, 'main')
+      expect(project, 'the element showing the project').toBeTruthy()
+      expect(branch, 'the element showing the branch').toBeTruthy()
+      expect(textStyle(project)).toContain('font-semibold')
+      expect(textStyle(branch)).toEqual(textStyle(project))
+    })
+  })
+
   describe('data', () => {
     const data = {
       revision: 'e6859b79b73630f6250f569a',
