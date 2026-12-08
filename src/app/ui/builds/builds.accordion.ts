@@ -6,7 +6,7 @@ import {IBuild} from '../../core'
  * The list is a grid with the columns icon, project, icon, branch, build number; each row (a daisyUI collapse, itself a grid) and its title take
  * the columns over with subgrid, so the projects form one column as wide as the longest project (capped at half the list, then cut with an
  * ellipsis) and the branches start at the same position in every row. The branch gets the rest and is cut with an ellipsis first.
- * A row expands to show its details, including its data as JSON. Used on the builds page, in build sets, the edit page and deployments.
+ * A row expands to show the whole build as the API returned it, as JSON. Used on the builds page, in build sets, the edit page and deployments.
  */
 @Component({
   selector: 'bb-builds-accordion',
@@ -25,16 +25,7 @@ import {IBuild} from '../../core'
             <span class="min-w-12 ps-2.5 text-right font-mono text-lg font-medium">#{{ build.buildNumber }}</span>
           </div>
           <div class="collapse-content col-span-full">
-            <dl class="grid grid-cols-1 sm:grid-cols-[minmax(7rem,12rem)_minmax(0,1fr)] gap-x-4 rounded-box bg-base-200 px-4 py-1 text-sm">
-              <dt class="pt-2 sm:pb-2 text-base-content/70">Build Bruh ID</dt>
-              <dd class="pb-2 sm:pt-2 font-mono">{{ build.id }}</dd>
-            </dl>
-            <p class="mt-3 mb-1 text-sm font-medium text-base-content/70">Data</p>
-            @if (hasData(build)) {
-              <pre class="p-3 max-h-80 overflow-auto rounded-box bg-base-200 text-xs" data-testid="build-data"><code>{{ json(build) }}</code></pre>
-            } @else {
-              <p class="text-sm text-base-content/70">No data</p>
-            }
+            <pre class="p-3 max-h-80 overflow-auto rounded-box bg-base-200 text-xs" data-testid="build-data"><code>{{ json(build) }}</code></pre>
           </div>
         </div>
       }
@@ -46,11 +37,7 @@ export class BuildsAccordion {
   @Input()
   builds: IBuild[] = []
 
-  hasData(build: IBuild): boolean {
-    return Object.keys(build.data ?? {}).length > 0
-  }
-
   json(build: IBuild): string {
-    return JSON.stringify(build.data, null, 2)
+    return JSON.stringify(build, null, 2)
   }
 }
