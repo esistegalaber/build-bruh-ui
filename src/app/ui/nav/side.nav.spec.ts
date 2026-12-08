@@ -171,7 +171,6 @@ describe('SideNav', () => {
     it.each([true, false])('shows no organisation switcher to a signed-in user (expanded: %s)', async (text) => {
       await render(text, 'light', {status: 'signedIn', user: aUser()})
       expect(byTestId('nav-user'), 'the user block').toBeNull()
-      expect(byTestId('nav-organisation'), 'the organisation switcher').toBeNull()
       expect(byTestId('nav-organisation-trigger'), 'the dropdown trigger').toBeNull()
       expect(el().querySelectorAll('[data-testid="nav-organisation-option"]')).toHaveLength(0)
       expect(el().textContent).not.toContain('No organisation')

@@ -1,9 +1,8 @@
 import {ChangeDetectionStrategy, Component, EventEmitter, Input, Output} from '@angular/core'
 import {IOrganisation, IUser, SessionStatus} from '../../core'
-import {OrganisationSwitcher} from './organisation.switcher'
 import {UserMenu} from './user.menu'
 
-/** The bar across the top of every screen: what is projected into it at its left (on phones the menu button and the logo), and at its right end the active organisation's switcher and the user menu while signed in. */
+/** The bar across the top of every screen: what is projected into it at its left (on phones the menu button and the logo), and at its right end the one account menu (the active organisation, the user and Sign out) while signed in. */
 @Component({
   selector: 'bz-top-bar',
   template: `
@@ -13,14 +12,13 @@ import {UserMenu} from './user.menu'
       </div>
       <div class="navbar-end">
         @if (sessionStatus === 'signedIn') {
-          <bz-organisation-switcher [organisations]="organisations" [activeOrganisation]="activeOrganisation"
-                                    (organisationSelected)="organisationSelected.emit($event)"/>
-          <bz-user-menu [user]="user" (signOut)="signOut.emit()"/>
+          <bz-user-menu [user]="user" [organisations]="organisations" [activeOrganisation]="activeOrganisation"
+                        (organisationSelected)="organisationSelected.emit($event)" (signOut)="signOut.emit()"/>
         }
       </div>
     </div>
   `,
-  imports: [OrganisationSwitcher, UserMenu],
+  imports: [UserMenu],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TopBar {

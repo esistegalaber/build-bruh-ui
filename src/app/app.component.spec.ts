@@ -157,7 +157,7 @@ describe('AppComponent', () => {
     }
 
     // TC8
-    it('shows the top bar with the menu button and the logo linking home on the left of the switcher', () => {
+    it('shows the top bar with the menu button and the logo linking home on the left of the account menu', () => {
       const organisations = [anOrganisation({login: 'Alpha'}), anOrganisation({login: 'zeta-org'})]
       const {byTestId} = renderOnPhone({status: 'signedIn', user: aUser({organisations}), organisations, activeOrganisation: 'Alpha'})
       const topBar = byTestId('top-bar')
@@ -167,10 +167,10 @@ describe('AppComponent', () => {
       const home = Array.from(topBar.querySelectorAll('a')).find((a) => a.getAttribute('href') === '/home')
       expect(home, 'the home link in the top bar').toBeTruthy()
       expect(home!.querySelector('bz-logo'), 'the logo in the home link').not.toBeNull()
-      const switcher = topBar.querySelector('[data-testid="nav-organisation"]') as HTMLElement
-      expect(switcher, 'the switcher in the top bar').toBeTruthy()
+      const menu = topBar.querySelector('[data-testid="nav-organisation-trigger"]') as HTMLElement
+      expect(menu, 'the account menu in the top bar').toBeTruthy()
       for (const left of [menuButton, home!]) {
-        expect(switcher.compareDocumentPosition(left) & Node.DOCUMENT_POSITION_PRECEDING, 'on the left of the switcher').toBeTruthy()
+        expect(menu.compareDocumentPosition(left) & Node.DOCUMENT_POSITION_PRECEDING, 'on the left of the account menu').toBeTruthy()
       }
     })
 
