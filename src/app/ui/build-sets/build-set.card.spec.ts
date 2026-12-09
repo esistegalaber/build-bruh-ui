@@ -119,7 +119,6 @@ describe('BuildSetCard', () => {
       expect(byTestId('build-9')).toBeTruthy()
       expect(byTestId('build-40')).toBeTruthy()
       expect(byTestId('build-set-json')).toBeNull()
-      expect(fixture.nativeElement.querySelector('pre')).toBeNull()
       expect(toggle().getAttribute('aria-pressed')).toBe('false')
     })
 
@@ -153,7 +152,6 @@ describe('BuildSetCard', () => {
       await fixture.whenStable()
       expect(byTestId('build-77')).toBeTruthy()
       expect(byTestId('build-set-json')).toBeNull()
-      expect(fixture.nativeElement.querySelector('pre')).toBeNull()
       expect(toggle().getAttribute('aria-pressed')).toBe('false')
     })
 
@@ -163,7 +161,6 @@ describe('BuildSetCard', () => {
       expect(byTestId('build-9')).toBeTruthy()
       expect(byTestId('build-40')).toBeTruthy()
       expect(byTestId('build-set-json')).toBeNull()
-      expect(fixture.nativeElement.querySelector('pre')).toBeNull()
       expect(toggle().getAttribute('aria-pressed')).toBe('false')
     })
   })

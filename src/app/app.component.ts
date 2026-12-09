@@ -5,14 +5,16 @@ import {RouterModule} from '@angular/router';
 import {Store} from '@ngrx/store';
 import {alertState, theSideNavState} from './core/state/selectors';
 import {Buildz, selectActiveOrganisation, selectOrganisations, selectSessionStatus, selectSignedInUser} from './core';
-import {organisationSwitched} from './core/state/session/session.actions';
+import {organisationSwitched, signOutRequested} from './core/state/session/session.actions';
 import {clearAlert} from './core/state/alerts/alert.actions';
 import {toggleSideNavState} from './core/state/nav/nav.actions';
 import {SideNav} from './ui/nav/side.nav';
+import {TopBar} from './ui/nav/top.bar';
+import {Logo} from './ui/logo/logo';
 import {AlertPanel} from './ui/alert.panel';
 import {Theme, ThemeService} from './core/theme.service';
 
-/** Below this width the side nav becomes a slide-out menu behind a top bar (Tailwind's md breakpoint). */
+/** Below this width the side nav becomes a slide-out menu behind the top bar's menu button (Tailwind's md breakpoint). */
 export const PHONE_QUERY = '(width < 48rem)'
 
 @Component({
@@ -23,18 +25,18 @@ export const PHONE_QUERY = '(width < 48rem)'
              [checked]="menuOpen()" (change)="menuOpen.set($any($event.target).checked)"/>
 
       <div class="drawer-content flex flex-col">
-        <header class="md:hidden sticky top-0 z-10 flex items-center gap-2 bg-base-100 border-b border-base-300 px-4 py-2">
-          <button #menuButton type="button" class="btn btn-ghost btn-square" (click)="openMenu()"
+        <bz-top-bar [sessionStatus]="sessionStatus()" [organisations]="organisations()" [activeOrganisation]="activeOrganisation()"
+                    (organisationSelected)="selectOrganisation($event)" [user]="user()" (signOut)="signOut()">
+          <!-- phones: the menu button and the logo on the left; wide screens show nothing there -->
+          <button #menuButton type="button" class="btn btn-ghost btn-square md:hidden" (click)="openMenu()"
                   aria-label="Open the menu" aria-controls="main-menu" [attr.aria-expanded]="menuOpen()" data-testid="drawer-open">
             <span class="material-icons" aria-hidden="true">menu</span>
           </button>
-          <a routerLink="/home" class="flex items-center gap-2.5 text-base-content no-underline" aria-label="Build Bruh home">
-            <span class="size-8 shrink-0 rounded-[10px] bg-primary text-primary-content flex items-center justify-center">
-              <span class="material-icons text-[18px]" aria-hidden="true">inventory_2</span>
-            </span>
+          <a routerLink="/home" class="flex items-center gap-2.5 text-base-content no-underline md:hidden" aria-label="Build Bruh home">
+            <bz-logo class="size-8 shrink-0"/>
             <span class="font-display font-extrabold text-lg tracking-tight">Build Bruh</span>
           </a>
-        </header>
+        </bz-top-bar>
         <main class="min-w-0 box-border px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
           <div class="max-w-[1120px] mx-auto flex flex-col gap-6">
             <bz-alert-panel (clearAlert)="clearAlert()" [alert]="(alert | async)!"></bz-alert-panel>
@@ -48,16 +50,14 @@ export const PHONE_QUERY = '(width < 48rem)'
         <label for="nav-drawer" class="drawer-overlay" aria-label="Close the menu"></label>
         <bz-sidenav class="flex min-h-full" [class.w-60]="nav().text"
                     [sideNav]="nav()" [theme]="themeService.theme()"
-                    [sessionStatus]="sessionStatus()" [user]="user()"
-                    [organisations]="organisations()" [activeOrganisation]="activeOrganisation()"
-                    (organisationSelected)="selectOrganisation($event)"
+                    [sessionStatus]="sessionStatus()"
                     (toggleLabels)="toggleSideNav()" (themeSelected)="selectTheme($event)"
                     (navigated)="menuOpen.set(false)" (closeMenu)="closeMenu()"></bz-sidenav>
       </div>
     </div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AsyncPipe, SideNav, AlertPanel, RouterModule]
+  imports: [AsyncPipe, SideNav, TopBar, Logo, AlertPanel, RouterModule]
 })
 export class AppComponent {
   private store = inject<Store<Buildz>>(Store);
@@ -72,7 +72,7 @@ export class AppComponent {
   protected readonly organisations = toSignal(this.store.select(selectOrganisations), {initialValue: []})
   protected readonly activeOrganisation = toSignal(this.store.select(selectActiveOrganisation), {initialValue: null})
 
-  /** whether the screen is narrow enough for the top bar and the slide-out menu */
+  /** whether the screen is narrow enough for the slide-out menu */
   readonly isPhone = signal(false)
   /** whether the slide-out menu is open (phones only) */
   readonly menuOpen = signal(false)
@@ -122,6 +122,10 @@ export class AppComponent {
 
   selectOrganisation(login: string): void {
     this.store.dispatch(organisationSwitched({login}))
+  }
+
+  signOut(): void {
+    this.store.dispatch(signOutRequested())
   }
 
   selectTheme(theme: Theme): void {

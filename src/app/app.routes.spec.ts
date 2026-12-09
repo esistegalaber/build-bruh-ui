@@ -1,5 +1,9 @@
-import {Route} from '@angular/router'
+import {TestBed} from '@angular/core/testing'
+import {Route, provideRouter, Router} from '@angular/router'
+import {provideStore} from '@ngrx/store'
+import {provideEffects} from '@ngrx/effects'
 import {appRoutes} from './app.routes'
+import {INITIAL_SESSION_STATE} from './core/state/session/session.reducer'
 import {signedInGuard} from './core/signed-in.guard'
 
 describe('app routes', () => {
@@ -28,6 +32,16 @@ describe('app routes', () => {
       ['build-sets', 'builds', 'deployments', 'edit-build-set', 'home', 'login', 'projects', 'servers', 'tokens'])
     const unguarded = all.filter((page) => !page.guarded).map((page) => page.path)
     expect(unguarded, 'pages without signedInGuard').toEqual(['login'])
+  })
+
+  // TC4 (task 02-gitlab-button, guard)
+  it('lands a signed-out visitor who navigates to /tokens on /login', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter(appRoutes), provideStore({session: () => ({...INITIAL_SESSION_STATE, status: 'signedOut' as const})}), provideEffects()]
+    })
+    const router = TestBed.inject(Router)
+    await router.navigateByUrl('/tokens')
+    expect(router.url).toBe('/login')
   })
 
   // data-contract-copy TC2

@@ -8,19 +8,20 @@ import {toggleSideNavState} from './core/state/nav/nav.actions'
 import {clearAlert} from './core/state/alerts/alert.actions'
 import * as CoreActions from './core/actions'
 import {IAlert, SessionState} from './core'
-import {organisationSwitched} from './core/state/session/session.actions'
+import {organisationSwitched, signOutRequested} from './core/state/session/session.actions'
 import {aUser, anOrganisation} from '../testing/data'
 
 describe('AppComponent', () => {
   const NO_ALERT: IAlert = {type: '', heading: '', message: ''}
   const SIGNED_OUT: SessionState = {status: 'signedOut', user: null, organisations: [], activeOrganisation: null}
+  const SIGNED_IN: SessionState = {status: 'signedIn', user: aUser(), organisations: [], activeOrganisation: null}
 
-  function render(alert: IAlert = NO_ALERT, session: SessionState = SIGNED_OUT) {
+  function render(alert: IAlert = NO_ALERT, session: SessionState = SIGNED_OUT, navText = true) {
     TestBed.configureTestingModule({
       imports: [AppComponent],
       providers: [
         provideRouter([]),
-        provideMockStore({initialState: {alert, nav: {sidenav: {text: true}}, session}})
+        provideMockStore({initialState: {alert, nav: {sidenav: {text: navText}}, session}})
       ]
     })
     const store = TestBed.inject(MockStore)
@@ -40,32 +41,67 @@ describe('AppComponent', () => {
   })
 
   it('shows the side nav from the store', () => {
-    const {byTestId} = render()
+    const {byTestId} = render(NO_ALERT, SIGNED_IN)
     expect(byTestId('side-nav-toggle').getAttribute('aria-expanded')).toBe('true')
     expect(byTestId('nav-builds')).toBeTruthy()
+    expect(byTestId('nav-setup')).toBeTruthy()
+    expect(byTestId('nav-home')).toBeNull()
   })
 
   it.each([
-    {name: 'a signed-out visitor', session: SIGNED_OUT, shown: 'nav-sign-in', hidden: 'nav-user'},
-    {name: 'a signed-in user', session: {status: 'signedIn', user: aUser(), organisations: [], activeOrganisation: null} as SessionState, shown: 'nav-user', hidden: 'nav-sign-in'},
-    {name: 'a pending session', session: {status: 'unknown', user: null, organisations: [], activeOrganisation: null} as SessionState, shown: null, hidden: 'nav-user'},
-  ])('shows the session from the store in the side nav for $name', ({session, shown, hidden}) => {
-    const {byTestId} = render(NO_ALERT, session)
-    if (shown) expect(byTestId(shown)).toBeTruthy()
-    expect(byTestId(hidden)).toBeNull()
+    {name: 'a signed-out visitor', session: SIGNED_OUT, inTopBar: false},
+    {name: 'a signed-in user', session: {status: 'signedIn', user: aUser(), organisations: [], activeOrganisation: null} as SessionState, inTopBar: true},
+    {name: 'a pending session', session: {status: 'unknown', user: null, organisations: [], activeOrganisation: null} as SessionState, inTopBar: false},
+  ])('shows the session from the store in the top bar, and neither the user nor Sign in in the side nav, for $name', ({session, inTopBar}) => {
+    const {fixture, byTestId} = render(NO_ALERT, session)
+    const sideNav = fixture.nativeElement.querySelector('bz-sidenav') as HTMLElement
+    expect(sideNav, 'the side nav').toBeTruthy()
+    expect(sideNav.querySelector('[data-testid="nav-user"]'), 'the user in the side nav').toBeNull()
+    expect(sideNav.querySelector('[data-testid="nav-sign-in"]'), 'the Sign in link in the side nav').toBeNull()
+    expect(!!byTestId('top-bar').querySelector('[data-testid="nav-user"]'), 'the user menu in the top bar').toBe(inTopBar)
   })
 
-  // TC6
-  it('shows the active organisation from the store and dispatches the switch when another is clicked', () => {
+  // TC2 (sign-out)
+  it('dispatches signOutRequested when Sign out is clicked in the user menu', () => {
+    const {dispatched, byTestId} = render(NO_ALERT, SIGNED_IN)
+    expect(byTestId('nav-sign-out'), 'the Sign out item').toBeTruthy()
+    byTestId('nav-sign-out').click()
+    expect(dispatched).toHaveBeenCalledWith(signOutRequested())
+  })
+
+  // TC1 (the sidebar expanded or collapsed)
+  it.each([true, false])('shows the active organisation at the right end of the top bar (sidebar expanded: %s)', (text) => {
+    const organisations = [anOrganisation({login: 'Alpha', avatarUrl: 'https://avatars.githubusercontent.com/u/1'}), anOrganisation({login: 'zeta-org', avatarUrl: 'https://avatars.githubusercontent.com/u/2'})]
+    const {byTestId} = render(NO_ALERT, {status: 'signedIn', user: aUser({organisations}), organisations, activeOrganisation: 'zeta-org'}, text)
+    const topBar = byTestId('top-bar')
+    expect(topBar, 'the top bar').toBeTruthy()
+    const trigger = byTestId('nav-organisation-trigger')
+    expect(topBar.contains(trigger), 'the trigger inside the top bar').toBe(true)
+    expect(trigger.textContent).toContain('zeta-org')
+    expect(trigger.querySelector('img')?.getAttribute('src')).toBe('https://avatars.githubusercontent.com/u/2')
+  })
+
+  // TC3
+  it('dispatches the switch when another organisation is chosen in the top bar', () => {
     const organisations = [anOrganisation({login: 'Alpha'}), anOrganisation({login: 'zeta-org'})]
     const {fixture, dispatched, byTestId} = render(NO_ALERT,
       {status: 'signedIn', user: aUser({organisations}), organisations, activeOrganisation: 'Alpha'})
-    expect(byTestId('nav-organisation-trigger'), 'the dropdown trigger').toBeTruthy()
-    expect(byTestId('nav-organisation-trigger').textContent).toContain('Alpha')
-    const options = Array.from(fixture.nativeElement.querySelectorAll('[data-testid="nav-organisation-option"]')) as HTMLElement[]
-    expect(options, 'the options').toHaveLength(2)
+    const topBar = byTestId('top-bar')
+    expect(topBar, 'the top bar').toBeTruthy()
+    const options = Array.from(topBar.querySelectorAll('[data-testid="nav-organisation-option"]')) as HTMLElement[]
+    expect(options, 'the options in the top bar').toHaveLength(2)
+    expect(fixture.nativeElement.querySelectorAll('[data-testid="nav-organisation-option"]'), 'the options in the whole page').toHaveLength(2)
     options[1].click()
     expect(dispatched).toHaveBeenCalledWith(organisationSwitched({login: 'zeta-org'}))
+  })
+
+  // TC8
+  it.each([
+    {name: 'signed out', session: SIGNED_OUT},
+    {name: 'signed in', session: SIGNED_IN},
+  ])('shows the top bar on a wide screen when $name', ({session}) => {
+    const {byTestId} = render(NO_ALERT, session)
+    expect(byTestId('top-bar'), 'the top bar').toBeTruthy()
   })
 
   it('toggles the side nav labels through the store', () => {
@@ -108,10 +144,10 @@ describe('AppComponent', () => {
       delete (window as Partial<Window>).matchMedia
     })
 
-    function renderOnPhone() {
+    function renderOnPhone(session: SessionState = SIGNED_IN) {
       TestBed.configureTestingModule({
         imports: [AppComponent],
-        providers: [provideRouter([{path: '**', children: []}]), provideMockStore({initialState: {alert: NO_ALERT, nav: {sidenav: {text: false}}, session: {status: 'signedOut', user: null, organisations: [], activeOrganisation: null}}})]
+        providers: [provideRouter([{path: '**', children: []}]), provideMockStore({initialState: {alert: NO_ALERT, nav: {sidenav: {text: false}}, session}})]
       })
       const fixture = TestBed.createComponent(AppComponent)
       fixture.detectChanges()
@@ -120,10 +156,29 @@ describe('AppComponent', () => {
       return {fixture, byTestId, toggle}
     }
 
+    // TC8
+    it('shows the top bar with the menu button and the logo linking home on the left of the account menu', () => {
+      const organisations = [anOrganisation({login: 'Alpha'}), anOrganisation({login: 'zeta-org'})]
+      const {byTestId} = renderOnPhone({status: 'signedIn', user: aUser({organisations}), organisations, activeOrganisation: 'Alpha'})
+      const topBar = byTestId('top-bar')
+      expect(topBar, 'the top bar').toBeTruthy()
+      const menuButton = topBar.querySelector('[data-testid="drawer-open"]') as HTMLElement
+      expect(menuButton, 'the menu button in the top bar').toBeTruthy()
+      const home = Array.from(topBar.querySelectorAll('a')).find((a) => a.getAttribute('href') === '/home')
+      expect(home, 'the home link in the top bar').toBeTruthy()
+      expect(home!.querySelector('bz-logo'), 'the logo in the home link').not.toBeNull()
+      const menu = topBar.querySelector('[data-testid="nav-organisation-trigger"]') as HTMLElement
+      expect(menu, 'the account menu in the top bar').toBeTruthy()
+      for (const left of [menuButton, home!]) {
+        expect(menu.compareDocumentPosition(left) & Node.DOCUMENT_POSITION_PRECEDING, 'on the left of the account menu').toBeTruthy()
+      }
+    })
+
     it('shows the labels in the slide-out menu even when collapsed on wide screens', () => {
       const {fixture, byTestId} = renderOnPhone()
       expect(fixture.componentInstance.nav().text).toBe(true)
       expect(byTestId('nav-builds').textContent).toContain('Builds')
+      expect(byTestId('nav-setup'), 'Setup in the phone menu').toBeTruthy()
       listeners.forEach((l) => l({matches: false}))
       expect(fixture.componentInstance.nav().text).toBe(false)
     })
@@ -152,7 +207,7 @@ describe('AppComponent', () => {
 
       byTestId('drawer-open').click()
       await fixture.whenStable()
-      byTestId('nav-home').dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}))
+      byTestId('nav-builds').dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}))
       await fixture.whenStable()
       expect(toggle().checked).toBe(false)
     })

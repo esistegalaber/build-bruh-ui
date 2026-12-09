@@ -7,7 +7,10 @@ import {PageHeader} from "../ui/page-header";
 /** Where the API starts the GitHub sign-in. A plain link (full-page navigation), never a routerLink: the redirect to GitHub must replace the app. */
 const GITHUB_SIGN_IN = '/api/auth/oauth2/authorization/github'
 
-/** The login page: GitHub starts the sign-in, GitLab is coming soon. The API sends people back here with `?error` when a sign-in failed or was cancelled; the UI sends them with `?expired` when a session ended. */
+/** Where the API starts the GitLab.com sign-in. A plain link, like the GitHub one. */
+const GITLAB_SIGN_IN = '/api/auth/oauth2/authorization/gitlab'
+
+/** The login page: GitHub or GitLab.com starts the sign-in (both always shown, configured or not). The API sends people back here with `?error` when a sign-in failed or was cancelled; the UI sends them with `?expired` when a session ended. */
 @Component({
   template: `
     <section class="flex flex-col gap-6 max-w-md">
@@ -20,10 +23,7 @@ const GITHUB_SIGN_IN = '/api/auth/oauth2/authorization/github'
       }
       <div class="flex flex-col gap-3">
         <a [href]="githubSignIn" class="btn btn-neutral btn-lg justify-center" data-testid="sign-in-github">GitHub</a>
-        <button type="button" class="btn btn-lg justify-center" disabled data-testid="sign-in-gitlab">
-          GitLab
-          <span class="badge badge-ghost">Coming soon</span>
-        </button>
+        <a [href]="gitlabSignIn" class="btn btn-neutral btn-lg justify-center" data-testid="sign-in-gitlab">GitLab</a>
       </div>
     </section>
   `,
@@ -32,6 +32,7 @@ const GITHUB_SIGN_IN = '/api/auth/oauth2/authorization/github'
 })
 export class LoginPage {
   protected readonly githubSignIn = GITHUB_SIGN_IN
+  protected readonly gitlabSignIn = GITLAB_SIGN_IN
   private readonly route = inject(ActivatedRoute)
 
   /** `?error` is present (with or without a value) */

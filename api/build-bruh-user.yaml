@@ -3,7 +3,7 @@
 openapi: 3.0.3
 info:
   title: Build Bruh user contract
-  version: 0.3.1
+  version: 0.4.0
   description: |-
     Who is signed in and the tokens of their Teams, for the Build Bruh UI. Not a public API: pipelines and the CLI
     use build-bruh-api.yaml.
@@ -13,10 +13,10 @@ servers:
 
 tags:
   - name: User
-    description: The user of the browser session.
+    description: The user of the browser session, and signing out.
   - name: Token
     description: >-
-      The tokens of a Team (one per GitHub organisation) that pipelines present to Build Bruh. Every member of the
+      The tokens of a Team (one per GitHub organisation or GitLab group) that pipelines present to Build Bruh. Every member of the
       organisation, as listed in the session, creates, lists and revokes them. All paths answer `401` with an empty
       body when nobody is signed in.
 
@@ -39,6 +39,18 @@ paths:
                 $ref: '#/components/schemas/IUser'
         '401':
           description: Nobody is signed in. The body is empty.
+
+  /api/auth/logout:
+    post:
+      tags: [User]
+      operationId: signOut
+      summary: Sign out
+      description: >-
+        Ends the browser session and deletes the session cookie. Answers `204` with an empty body and no redirect,
+        also when nobody is signed in. Only `POST` signs out. Build Bruh's session ends; the session at GitHub or GitLab stays.
+      responses:
+        '204':
+          description: The session is ended, or there was none. The body is empty.
 
   /api/auth/token:
     post:
@@ -163,7 +175,7 @@ components:
         provider:
           type: string
           description: The identity provider the user signed in with.
-          enum: [github]
+          enum: [github, gitlab]
           example: github
         login:
           type: string
@@ -182,21 +194,21 @@ components:
         organisations:
           type: array
           description: >-
-            Starts with the user's own GitHub account, their Solo-Team, which only they can use. Then the GitHub
-            organisations the user belonged to at sign-in (at most 30), sorted by login ignoring case. Only the
-            Solo-Team when there are none or GitHub's answer could not be read. Changes at GitHub show after the
-            next sign-in.
+            Starts with the user's own account at the provider, their Solo-Team, which only they can use. Then the
+            GitHub organisations or the top-level GitLab groups the user belonged to at sign-in (at most 30), sorted by
+            login ignoring case. Only the Solo-Team when there are none or the provider's answer could not be read.
+            Changes at the provider show after the next sign-in.
           items:
             $ref: '#/components/schemas/IOrganisation'
 
     IOrganisation:
       type: object
-      description: A GitHub organisation of the signed-in user.
+      description: A GitHub organisation or a GitLab group of the signed-in user.
       required: [login]
       properties:
         login:
           type: string
-          description: The organisation's login at GitHub.
+          description: The organisation's login at GitHub, or the group's path at GitLab.
           example: esistegalaber
         avatarUrl:
           type: string

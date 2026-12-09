@@ -3,7 +3,6 @@ import {ComponentFixture, TestBed} from '@angular/core/testing'
 import {provideRouter} from '@angular/router'
 import {SideNav} from './side.nav'
 import {SessionStatus} from '../../core'
-import {aUser, anOrganisation} from '../../../testing/data'
 
 @Component({template: ''})
 class EmptyPage {
@@ -22,9 +21,6 @@ describe('SideNav Tokens item', () => {
     fixture.componentRef.setInput('sideNav', {text})
     fixture.componentRef.setInput('theme', 'light')
     fixture.componentRef.setInput('sessionStatus', status)
-    fixture.componentRef.setInput('user', status === 'signedIn' ? aUser() : null)
-    fixture.componentRef.setInput('organisations', status === 'signedIn' ? [anOrganisation({login: 'acme'})] : [])
-    fixture.componentRef.setInput('activeOrganisation', status === 'signedIn' ? 'acme' : null)
     await fixture.whenStable()
   }
 
@@ -36,15 +32,17 @@ describe('SideNav Tokens item', () => {
     expect(byTestId('nav-tokens').getAttribute('href')).toBe('/tokens')
     expect(byTestId('nav-tokens').closest('nav[aria-label="Main"]'), 'inside the Main navigation').not.toBeNull()
     expect(byTestId('nav-tokens').querySelector('.material-icons')?.textContent?.trim()).toBe('key')
-    expect(mainLabels()).toEqual(['Home', 'Build Sets', 'Builds', 'Deployments', 'Servers', 'Projects', 'Tokens'])
+    expect(mainLabels()).toEqual(['Build Sets', 'Builds', 'Deployments', 'Servers', 'Projects', 'Tokens'])
   })
 
   // TC10
-  it('collapsed, shows only the key icon, with Tokens as title and screen-reader label', async () => {
+  it('collapsed, lists Tokens with the key icon in the Setup flyout', async () => {
     await render('signedIn', false)
     expect(byTestId('nav-tokens'), 'the Tokens item').toBeTruthy()
-    expect(byTestId('nav-tokens').getAttribute('title')).toBe('Tokens')
-    expect(byTestId('nav-tokens').querySelector('.sr-only')?.textContent?.trim()).toBe('Tokens')
+    expect(byTestId('nav-tokens').closest('details'), 'inside the Setup flyout').not.toBeNull()
+    expect(byTestId('nav-tokens').getAttribute('href')).toBe('/tokens')
+    expect(byTestId('nav-tokens').textContent).toContain('Tokens')
+    expect(byTestId('nav-tokens').querySelector('.material-icons')?.textContent?.trim()).toBe('key')
   })
 
   // TC10

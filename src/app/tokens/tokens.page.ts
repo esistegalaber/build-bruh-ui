@@ -11,12 +11,10 @@ import {TokenRevokeModal} from './ui/token-revoke.modal'
 import {isCreatingToken, theCreatedSecret, theTokens} from './state/tokens.selectors'
 import * as TokenActions from './state/tokens.actions'
 
-/** Where the API starts the GitHub sign-in. A plain link (full-page navigation), never a routerLink: the redirect to GitHub must replace the app. */
-const GITHUB_SIGN_IN = '/api/auth/oauth2/authorization/github'
-
 /**
  * The Tokens of the active organisation, for pipelines to present to Build Bruh: list them, create one (its secret
- * shows once) and revoke any of them. Signed out, or without an organisation, there is nothing to manage.
+ * shows once) and revoke any of them. Without an organisation there is nothing to manage. Behind `signedInGuard`, so
+ * a signed-out visitor never sees it.
  */
 @Component({
   template: `
@@ -30,15 +28,9 @@ const GITHUB_SIGN_IN = '/api/auth/oauth2/authorization/github'
           } @else {
             <bb-empty-state icon="groups" [framed]="true" data-testid="tokens-no-organisation">
               <p>No organisation</p>
-              <p class="text-sm">Tokens belong to a GitHub organisation, and your account has none.</p>
+              <p class="text-sm">Tokens belong to a GitHub organisation or GitLab group, and your account has none.</p>
             </bb-empty-state>
           }
-        }
-        @case ('signedOut') {
-          <bb-empty-state icon="login" [framed]="true" data-testid="tokens-signed-out">
-            <p>Sign in to manage tokens</p>
-            <a [href]="githubSignIn" class="btn btn-neutral" data-testid="tokens-sign-in">Sign in with GitHub</a>
-          </bb-empty-state>
         }
         @default {
           <bb-loading/>
@@ -55,7 +47,6 @@ const GITHUB_SIGN_IN = '/api/auth/oauth2/authorization/github'
 export class TokensPage {
   private store = inject<Store<Buildz>>(Store)
 
-  protected readonly githubSignIn = GITHUB_SIGN_IN
   protected readonly sessionStatus = this.store.selectSignal(selectSessionStatus)
   protected readonly activeOrganisation = this.store.selectSignal(selectActiveOrganisation)
   protected readonly tokens = this.store.selectSignal(theTokens)
