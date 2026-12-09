@@ -1,11 +1,24 @@
-# Keeps the SHA-pinned actions in .github/workflows up to date: Dependabot opens a PR with the new
-# commit SHA (and updates the version comment) when an action releases a new version.
+# Keeps dependencies up to date with pull requests. For the SHA-pinned actions in .github/workflows, Dependabot
+# opens a PR with the new commit SHA (and updates the version comment) when an action releases a new version.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+
+  # The npm dependencies in package.json and package-lock.json. Monthly, with minor and patch updates grouped
+  # into one PR; major updates come one PR each.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-and-patch:
+        update-types:
+          - minor
+          - patch
 
   # The base images in the Dockerfile, pinned by digest: Dependabot updates the tag and the digest.
   # The docker job in build.yml builds, scans and smoke-tests every such PR.

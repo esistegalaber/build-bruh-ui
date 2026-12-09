@@ -1,6 +1,6 @@
 # Build Bruh UI
 
-[![Build](https://github.com/esistegalaber/build-bruh-ui/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/esistegalaber/build-bruh-ui/actions/workflows/build.yml) [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bruh-ui&metric=alert_status)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bruh-ui) [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bruh-ui&metric=coverage)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bruh-ui) [![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bruh-ui&metric=sqale_rating)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bruh-ui) [![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bruh-ui&metric=reliability_rating)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bruh-ui) [![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bruh-ui&metric=security_rating)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bruh-ui) [![Bugs](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bruh-ui&metric=bugs)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bruh-ui) [![Vulnerabilities](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bruh-ui&metric=vulnerabilities)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bruh-ui) [![Code Smells](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bruh-ui&metric=code_smells)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bruh-ui) [![Technical Debt](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bruh-ui&metric=sqale_index)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bruh-ui) [![Duplicated Lines (%)](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bruh-ui&metric=duplicated_lines_density)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bruh-ui) [![Lines of Code](https://sonarcloud.io/api/project_badges/measure?project=esistegalaber_build-bruh-ui&metric=ncloc)](https://sonarcloud.io/summary/overall?id=esistegalaber_build-bruh-ui)
+[![Build](https://github.com/esistegalaber/build-bruh-ui/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/esistegalaber/build-bruh-ui/actions/workflows/build.yml)
 
 The web frontend for the [Build Bruh API](https://github.com/esistegalaber/build-bruh-api). It lets you browse builds and deployments, put builds together into build sets, and manage projects, branches and servers.
 
@@ -87,7 +87,21 @@ build context (the normal `.dockerignore` leaves out `dist/`).
 
 ## CI
 
-- **GitHub Actions** (`.github/workflows/build.yml`) runs on pushes to `main`, on pull requests and when started by hand (`gh workflow run build.yml -R esistegalaber/build-bruh-ui`). The unit tests (with coverage) and the production build run as parallel jobs. A third job runs a SonarCloud scan as soon as the unit tests are done, including their coverage (project `esistegalaber_build-bruh-ui`, configured in `sonar-project.properties`; needs the `SONAR_TOKEN` repository secret), but only while the repo is public. The `docker` job runs only for a release tag `vX.Y.Z` (without SonarCloud) and for a run started by hand on `main`: after the unit tests and the build, it builds the image, scans it with Trivy, smoke-tests it against a stub API and then publishes it to GHCR (see Docker). Pushes and PRs build no image. `ghcr-cleanup.yml` prunes old images weekly and by hand.
+- **GitHub Actions** (`.github/workflows/build.yml`) runs on pushes to `main`, on pull requests and when started by hand (`gh workflow run build.yml -R esistegalaber/build-bruh-ui`). The unit tests (with coverage), the production build and the security checks run as parallel jobs. The `docker` job runs only for a release tag `vX.Y.Z` and for a run started by hand on `main`: after the unit tests and the build, it builds the image, scans it with Trivy, smoke-tests it against a stub API and then publishes it to GHCR (see Docker). Pushes and PRs build no image. `ghcr-cleanup.yml` prunes old images weekly and by hand.
+
+### Security checks
+
+Every run (push, PR, tag and hand-started) runs three checks in the `security` job:
+
+| Check | What | Fails the run on |
+|---|---|---|
+| Semgrep CE | the code in `src/` and `docker/` (free rules `p/default` and `p/typescript`), without the specs, `src/testing/` and the generated `src/app/core/api/` | a finding of severity ERROR |
+| gitleaks | the commits of the run: a push's `before..after`, a PR's base to head, `origin/main` on a new branch; the checkout on tag and hand-started runs | any secret |
+| Trivy `fs` | the npm dependencies in `package-lock.json` | a HIGH or CRITICAL finding that has a fix |
+
+The `docker` job's Trivy scan (release tags and hand-started runs on `main`) covers the image's OS packages. Dependabot proposes updates for GitHub Actions, npm dependencies and the Docker base images. There is no coverage gate yet: the rule of 80% coverage on new code is not checked by CI.
+
+A false positive is suppressed only through the tool's ignore file in the repo root (`.semgrepignore`, `.gitleaksignore`, `.trivyignore`), and every entry carries a comment that says why. Run a check locally with its Docker image, for example `docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo`.
 
 ## Releases
 
