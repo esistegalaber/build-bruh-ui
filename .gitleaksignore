@@ -1,0 +1,21 @@
+# Suppressions for gitleaks: one fingerprint per entry, each with a comment that says why.
+
+# The specs of the API-token page use made-up tokens ('bruh_Zf3k9QpA0123...') as the secret the API would show once.
+# They were never valid. The first block is for a checkout scan (tag and hand-started runs), the second for the
+# history (commit 7adab56, where the page spec's line is 15).
+src/app/tokens/state/tokens.reducer.spec.ts:generic-api-key:28
+src/app/tokens/state/tokens.reducer.spec.ts:generic-api-key:35
+src/app/tokens/state/tokens.reducer.spec.ts:generic-api-key:43
+src/app/tokens/state/tokens.reducer.spec.ts:generic-api-key:51
+src/app/tokens/state/tokens.effects.spec.ts:generic-api-key:80
+src/app/tokens/state/tokens.effects.spec.ts:generic-api-key:81
+src/app/tokens/ui/token-secret.modal.spec.ts:generic-api-key:5
+src/app/tokens/tokens.page.spec.ts:generic-api-key:14
+7adab5618d38fb0a1a6a247f1570dd10ee6ca39d:src/app/tokens/state/tokens.reducer.spec.ts:generic-api-key:28
+7adab5618d38fb0a1a6a247f1570dd10ee6ca39d:src/app/tokens/state/tokens.reducer.spec.ts:generic-api-key:35
+7adab5618d38fb0a1a6a247f1570dd10ee6ca39d:src/app/tokens/state/tokens.reducer.spec.ts:generic-api-key:43
+7adab5618d38fb0a1a6a247f1570dd10ee6ca39d:src/app/tokens/state/tokens.reducer.spec.ts:generic-api-key:51
+7adab5618d38fb0a1a6a247f1570dd10ee6ca39d:src/app/tokens/state/tokens.effects.spec.ts:generic-api-key:80
+7adab5618d38fb0a1a6a247f1570dd10ee6ca39d:src/app/tokens/state/tokens.effects.spec.ts:generic-api-key:81
+7adab5618d38fb0a1a6a247f1570dd10ee6ca39d:src/app/tokens/ui/token-secret.modal.spec.ts:generic-api-key:5
+7adab5618d38fb0a1a6a247f1570dd10ee6ca39d:src/app/tokens/tokens.page.spec.ts:generic-api-key:15
