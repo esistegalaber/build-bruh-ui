@@ -32,7 +32,7 @@
     "@ngrx/store": "22.0.1",
     "@ngrx/store-devtools": "22.0.1",
     "daisyui": "^5.8.3",
-    "date-fns": "^3.6.0",
+    "date-fns": "^4.4.0",
     "material-icons": "^1.13.14",
     "ngx-date-fns": "^11.0.1",
     "rxjs": "~7.8.0",
