@@ -11,7 +11,7 @@
     "watch": "ng build --watch --configuration development",
     "api:generate": "openapi-typescript api/build-bruh-api.yaml -o src/app/core/api/build-bruh-api.ts && openapi-typescript api/build-bruh-user.yaml -o src/app/core/api/build-bruh-user.ts",
     "api:check": "npm run api:generate && git diff --exit-code -- src/app/core/api",
-    "docker:local": "npm run build && docker build -f local.Dockerfile -t ghcr.io/esistegalaber/build-bruh-ui:local ."
+    "docker:local": "npm run build && docker build -t ghcr.io/esistegalaber/build-bruh-ui:local ."
   },
   "private": true,
   "dependencies": {

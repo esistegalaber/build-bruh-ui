@@ -1,6 +1,6 @@
 # Build Bruh UI
 
-[![Build](https://github.com/esistegalaber/build-bruh-ui/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/esistegalaber/build-bruh-ui/actions/workflows/build.yml)
+[![Check](https://github.com/esistegalaber/build-bruh-ui/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/esistegalaber/build-bruh-ui/actions/workflows/check.yml)
 
 The web frontend for the [Build Bruh API](https://github.com/esistegalaber/build-bruh-api). It lets you browse builds and deployments, put builds together into build sets, and manage projects, branches and servers.
 
@@ -61,13 +61,16 @@ docker pull ghcr.io/esistegalaber/build-bruh-ui:latest   # the newest release (a
 docker pull ghcr.io/esistegalaber/build-bruh-ui:main     # the commit of main last published by hand (also sha-<7>)
 ```
 
-Images are published for a release tag `vX.Y.Z` and by a run started by hand on `main`
-(`gh workflow run build.yml -R esistegalaber/build-bruh-ui`); pushes and PRs publish none. Only images whose CI
-passed (unit tests, build, Trivy scan, smoke test) are published. The images are amd64 only.
+Images are published by `release.yml` for a release tag `vX.Y.Z` and by a run started by hand on `main`
+(`gh workflow run release.yml -R esistegalaber/build-bruh-ui`); pushes and PRs publish none. An image is built only
+after every check of the run passed (API contract, unit tests, build, security scan) and its Trivy scan passed, and it
+packs the `dist/` that run built. There is no smoke test of the image in CI. The images are amd64 only.
 
-To build it yourself: the image builds the app itself, so a clean checkout is enough; no `npm run build` first:
+To build it yourself: the Dockerfile builds nothing, it packs `dist/build-bruh-ui/browser/` and `docker/`, so build
+the app first:
 
 ```bash
+npm run build
 docker build -t build-bruh-ui .
 docker run -d --read-only --tmpfs /tmp -p 4200:8080 -e BUILDZ_API=<api host> build-bruh-ui
 ```
@@ -80,18 +83,25 @@ docker run -d --read-only --tmpfs /tmp -p 4200:8080 -e BUILDZ_API=<api host> bui
 
 ### Local image from your own build
 
-For local development only: `local.Dockerfile` serves the app you built instead of building it from source, for your
-machine's architecture, with the same nginx setup. `npm run docker:local` builds the app and then the image, tagged
-`ghcr.io/esistegalaber/build-bruh-ui:local`; `local.Dockerfile.dockerignore` lets only `dist/` and `docker/` into its
-build context (the normal `.dockerignore` leaves out `dist/`).
+`npm run docker:local` builds the app (`npm run build`) and then the image from the same Dockerfile, for your
+machine's architecture, tagged `ghcr.io/esistegalaber/build-bruh-ui:local`. `.dockerignore` lets only `dist/` and
+`docker/` into the build context.
 
 ## CI
 
-- **GitHub Actions** (`.github/workflows/build.yml`) runs on pushes to `main`, on pull requests and when started by hand (`gh workflow run build.yml -R esistegalaber/build-bruh-ui`). The unit tests (with coverage), the production build and the security checks run as parallel jobs. The `docker` job runs only for a release tag `vX.Y.Z` and for a run started by hand on `main`: after the unit tests and the build, it builds the image, scans it with Trivy, smoke-tests it against a stub API and then publishes it to GHCR (see Docker). Pushes and PRs build no image. `ghcr-cleanup.yml` prunes old images weekly and by hand.
+CI is built from the shared stages of [build-bruh-workflows](https://github.com/esistegalaber/build-bruh-workflows) (its README lists each stage and its inputs), plus the Node build and the unit tests, the steps only this repo needs. Every stage only calls this repo's own commands, so each build, test and check also runs locally without that repo. The stages are pinned to a release by its full commit SHA (`# vX.Y.Z` names the version); Dependabot's `github-actions` updates bump the pin. Because that repo is private, the `github-actions` entry in `.github/dependabot.yml` reads it through a `git` registry, with the Dependabot secret `BUILD_BRUH_WORKFLOWS_TOKEN` (Settings → Secrets and variables → Dependabot; not an Actions secret): a fine-grained token with Contents read-only on build-bruh-workflows only. When it expires, Dependabot's `github_actions` run fails with "Either the repo doesn't exist, or Dependabot doesn't have access to it" and bumps nothing: create a new token with the same scope and replace the secret's value, then trigger the run (Insights → Dependency graph → Dependabot → Check for updates). Until then, bump the pin by hand as that README's "Moving to a new version" says. Tool versions (Trivy, gitleaks, Semgrep, actionlint, zizmor, diff-cover) are set only there.
+
+| Workflow | Runs on | What |
+|---|---|---|
+| `check.yml` | pushes to `main`, PRs (and called by `release.yml`) | `unit` (`Unit tests`): `npm run api:check`, the unit tests with coverage, the Coverage gate; `build` (`Build`): the production build, the Dependency scan, uploads `dist/build-bruh-ui/browser/` as `app-dist`; `security`: the Security stage; `workflow-lint`: the Workflow lint stage |
+| `release.yml` | `vX.Y.Z` tags, hand-started runs on `main` | `check.yml`, then the Image stage with `publish: true`, which packs the `dist/` that run built (see Docker) |
+| `ghcr-cleanup.yml` | weekly, by hand | the Image cleanup stage |
+
+A new push to a PR cancels its running `check.yml`. Only `release.yml` holds `packages: write`. The workflows are linted by the Workflow lint stage (actionlint, zizmor; settings in `.github/zizmor.yml`).
 
 ### Security checks
 
-Every run (push, PR, tag and hand-started) runs three checks in the `security` job:
+Every push and PR runs three checks. Semgrep and gitleaks run in the `security` job of `check.yml` (the Security stage); Trivy `fs` runs in its `build` job (the Dependency scan stage):
 
 | Check | What | Fails the run on |
 |---|---|---|
@@ -99,13 +109,13 @@ Every run (push, PR, tag and hand-started) runs three checks in the `security` j
 | gitleaks | the commits of the run: a push's `before..after`, a PR's base to head, `origin/main` on a new branch; the checkout on tag and hand-started runs | any secret |
 | Trivy `fs` | the production npm dependencies in `package-lock.json` (devDependencies are skipped) | a HIGH or CRITICAL finding that has a fix |
 
-The `docker` job's Trivy scan (release tags and hand-started runs on `main`) covers the image's OS packages. Dependabot proposes updates for GitHub Actions, npm dependencies and the Docker base images. The coverage gate is in the `unit` job (see Coverage gate).
+The Image stage's Trivy scan (`release.yml`: release tags and hand-started runs on `main`) covers the image's OS packages. Dependabot proposes updates for GitHub Actions, npm dependencies and the Docker base images. The coverage gate is in the `unit` job (see Coverage gate).
 
 A false positive is suppressed only through the tool's ignore file in the repo root (`.semgrepignore`, `.gitleaksignore`, `.trivyignore`), and every entry carries a comment that says why. Run a check locally with its Docker image, for example `docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo`.
 
 ### Coverage gate
 
-`npm test -- --watch=false --coverage` writes the lcov report to `coverage/build-bruh-ui/lcov.info`. On every push and PR, the `unit` job then runs [diff-cover](https://github.com/Bachmann1234/diff_cover) on it and fails when **less than 80% of the changed lines** are covered. Only files in the report count: the specs and everything else in `coverageExclude` (`angular.json`, including the generated `src/app/core/api/`) don't, and a change without such lines passes. The changed lines are those of the range the run covers: a push's `before..after`, `origin/main` on a new branch or when `before` is all zeros (or unknown), a PR's base to head. Tag and hand-started runs skip the gate. The figure and each file's uncovered lines are on the run's summary page, pass or fail.
+`npm test -- --watch=false --coverage` writes the lcov report to `coverage/build-bruh-ui/lcov.info`. On every push and PR, the `unit` job then runs the Coverage gate stage, [diff-cover](https://github.com/Bachmann1234/diff_cover) on it, and fails when **less than 80% of the changed lines** are covered. Only files in the report count: the specs and everything else in `coverageExclude` (`angular.json`, including the generated `src/app/core/api/`) don't, and a change without such lines passes. The changed lines are those of the range the run covers: a push's `before..after`, `origin/main` on a new branch or when `before` is all zeros (or unknown), a PR's base to head. Tag and hand-started runs skip the gate. The figure and each file's uncovered lines are on the run's summary page, pass or fail.
 
 Run it locally after the tests, with your changes committed (it compares the commits against the ref):
 
@@ -114,11 +124,11 @@ pipx run --spec diff-cover==12.0.0 diff-cover coverage/build-bruh-ui/lcov.info \
   --compare-branch origin/main --fail-under 80
 ```
 
-The version is pinned in `build.yml`; Dependabot doesn't update it, so bump it by hand (here too).
+The stage sets the diff-cover version, which Dependabot doesn't update; use the same version here (the stage's README names it).
 
 ## Releases
 
-Create a GitHub release with a new tag `vX.Y.Z` on a commit of `main`. CI tests, builds and checks that commit and
+Create a GitHub release with a new tag `vX.Y.Z` on a commit of `main`. `release.yml` tests, builds and checks that commit and
 publishes the image as `X.Y.Z`, `X.Y` and `latest` (pre-releases such as `v1.0.0-rc1` don't get `latest`). The
 version comes from the tag only: `package.json` stays at `1.0.0-SNAPSHOT` and is never bumped.
 

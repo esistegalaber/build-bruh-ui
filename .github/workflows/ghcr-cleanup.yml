@@ -1,7 +1,6 @@
-# Deletes images from ghcr.io/esistegalaber/build-bruh-ui that are no longer needed (#86), weekly and by hand:
-# untagged images (leftovers) and all but the 20 newest sha-<7> images of main.
-# Release tags (X.Y.Z, X.Y, latest) and main are never deleted.
-# Actions are pinned to full commit SHAs; the comment names the version.
+# Deletes images from ghcr.io/esistegalaber/build-bruh-ui that are no longer needed, weekly and by hand: untagged
+# images (leftovers) and all but the 20 newest sha-<7> images of main. Release tags (X.Y.Z, X.Y, latest) and main are
+# never deleted. The stage is esistegalaber/build-bruh-workflows' Image cleanup.
 name: Clean up images
 
 on:
@@ -12,19 +11,9 @@ on:
 permissions: {}
 
 jobs:
-  prune:
-    name: Prune old images
-    runs-on: ubuntu-latest
+  cleanup:
     permissions:
       packages: write
-    steps:
-      - uses: dataaxiom/ghcr-cleanup-action@ac45a8c04b1eb4b27974ca79a0a74f344c93664b # v1.3.0
-        with:
-          package: build-bruh-ui
-          # keep-n-tagged applies to the delete-tags subset: the 20 newest main commit images stay.
-          # A sha tag on the current main image is only unlinked if older, never the image itself.
-          delete-tags: sha-*
-          keep-n-tagged: 20
-          # Safety net: these tags win over every other rule (release tags never match sha-* anyway)
-          exclude-tags: main,latest
-          delete-untagged: true
+    uses: esistegalaber/build-bruh-workflows/.github/workflows/image-cleanup.yml@3469bf17d8a675e49d3615af557d6b492c81eba1 # v0.2.0
+    with:
+      package: build-bruh-ui

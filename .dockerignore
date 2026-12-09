@@ -1,14 +1,4 @@
-# Only what the build stage needs goes into the build context
-node_modules/
-dist/
-.angular/
-coverage/
-.git/
-.github/
-.idea/
-.vscode/
-*.iml
-.DS_Store
-*.log
-Dockerfile
-.dockerignore
+# Only the built app and the nginx config go into the build context (npm run build, or the app-dist artifact in CI)
+*
+!dist/build-bruh-ui/browser/
+!docker/
