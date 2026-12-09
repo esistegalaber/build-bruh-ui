@@ -99,9 +99,22 @@ Every run (push, PR, tag and hand-started) runs three checks in the `security` j
 | gitleaks | the commits of the run: a push's `before..after`, a PR's base to head, `origin/main` on a new branch; the checkout on tag and hand-started runs | any secret |
 | Trivy `fs` | the production npm dependencies in `package-lock.json` (devDependencies are skipped) | a HIGH or CRITICAL finding that has a fix |
 
-The `docker` job's Trivy scan (release tags and hand-started runs on `main`) covers the image's OS packages. Dependabot proposes updates for GitHub Actions, npm dependencies and the Docker base images. There is no coverage gate yet: the rule of 80% coverage on new code is not checked by CI.
+The `docker` job's Trivy scan (release tags and hand-started runs on `main`) covers the image's OS packages. Dependabot proposes updates for GitHub Actions, npm dependencies and the Docker base images. The coverage gate is in the `unit` job (see Coverage gate).
 
 A false positive is suppressed only through the tool's ignore file in the repo root (`.semgrepignore`, `.gitleaksignore`, `.trivyignore`), and every entry carries a comment that says why. Run a check locally with its Docker image, for example `docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo`.
+
+### Coverage gate
+
+`npm test -- --watch=false --coverage` writes the lcov report to `coverage/build-bruh-ui/lcov.info`. On every push and PR, the `unit` job then runs [diff-cover](https://github.com/Bachmann1234/diff_cover) on it and fails when **less than 80% of the changed lines** are covered. Only files in the report count: the specs and everything else in `coverageExclude` (`angular.json`, including the generated `src/app/core/api/`) don't, and a change without such lines passes. The changed lines are those of the range the run covers: a push's `before..after`, `origin/main` on a new branch or when `before` is all zeros (or unknown), a PR's base to head. Tag and hand-started runs skip the gate. The figure and each file's uncovered lines are on the run's summary page, pass or fail.
+
+Run it locally after the tests, with your changes committed (it compares the commits against the ref):
+
+```bash
+pipx run --spec diff-cover==12.0.0 diff-cover coverage/build-bruh-ui/lcov.info \
+  --compare-branch origin/main --fail-under 80
+```
+
+The version is pinned in `build.yml`; Dependabot doesn't update it, so bump it by hand (here too).
 
 ## Releases
 
