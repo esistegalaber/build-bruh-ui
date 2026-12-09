@@ -97,7 +97,7 @@ Every run (push, PR, tag and hand-started) runs three checks in the `security` j
 |---|---|---|
 | Semgrep CE | the code in `src/` and `docker/` (free rules `p/default` and `p/typescript`), without the specs, `src/testing/` and the generated `src/app/core/api/` | a finding of severity ERROR |
 | gitleaks | the commits of the run: a push's `before..after`, a PR's base to head, `origin/main` on a new branch; the checkout on tag and hand-started runs | any secret |
-| Trivy `fs` | the npm dependencies in `package-lock.json` | a HIGH or CRITICAL finding that has a fix |
+| Trivy `fs` | the production npm dependencies in `package-lock.json` (devDependencies are skipped) | a HIGH or CRITICAL finding that has a fix |
 
 The `docker` job's Trivy scan (release tags and hand-started runs on `main`) covers the image's OS packages. Dependabot proposes updates for GitHub Actions, npm dependencies and the Docker base images. There is no coverage gate yet: the rule of 80% coverage on new code is not checked by CI.
 

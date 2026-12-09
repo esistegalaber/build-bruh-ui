@@ -138,7 +138,7 @@ jobs:
             echo "Scanning the checkout"
             "$RUNNER_TEMP/gitleaks" dir --no-banner --redact --verbose .
           fi
-      # The npm dependencies, from package-lock.json alone (the image job's scan covers the base image's OS packages).
+      # The production npm dependencies (Trivy skips devDependencies), from package-lock.json alone (the image job's scan covers the base image's OS packages).
       # Fails on a HIGH or CRITICAL finding that has a fix. The same Trivy version as the image scan; Dependabot
       # doesn't update this, so bump both by hand.
       - name: Scan the npm dependencies with Trivy
