@@ -34,7 +34,7 @@
     "daisyui": "^5.8.3",
     "date-fns": "^4.4.0",
     "material-icons": "^1.13.14",
-    "ngx-date-fns": "^11.0.1",
+    "ngx-date-fns": "^13.0.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
