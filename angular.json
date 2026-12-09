@@ -101,7 +101,8 @@
               "src/app/**/*.spec.ts",
               "src/app/**/*.routes.ts",
               "src/app/**/*.actions.ts",
-              "src/app/core/actions.ts"
+              "src/app/core/actions.ts",
+              "src/app/core/api/**"
             ],
             "coverageReporters": [
               "text-summary",
