@@ -10,6 +10,13 @@ registries:
     username: x-access-token
     password: ${{secrets.BUILD_BRUH_WORKFLOWS_TOKEN}}
 
+  # The npm packages of @esistegalaber on GitHub Packages (the contract types). The Dependabot secret PACKAGES_TOKEN
+  # (README, "CI") is a classic token with read:packages.
+  github-npm:
+    type: npm-registry
+    url: https://npm.pkg.github.com
+    token: ${{secrets.PACKAGES_TOKEN}}
+
 updates:
   # The SHA-pinned actions and stages in .github/workflows: Dependabot opens a PR with the new commit SHA
   # (and updates the version comment) when one releases a new version.
@@ -33,6 +40,11 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
+    registries:
+      - github-npm
+    # The contract is pinned by hand (README, "API types"), never bumped by Dependabot
+    ignore:
+      - dependency-name: "@esistegalaber/build-bruh-contract"
     groups:
       npm-minor-and-patch:
         update-types:
