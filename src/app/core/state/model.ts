@@ -1,10 +1,10 @@
-import type {components} from '../api/build-bruh-api'
-import type {components as userComponents} from '../api/build-bruh-user'
+import type {components} from '@esistegalaber/build-bruh-contract/api'
+import type {components as userComponents} from '@esistegalaber/build-bruh-contract/user'
 
 // API models
 // ----------
-// The API DTOs come from the build-bruh-api contract (api/build-bruh-api.yaml), generated into
-// core/api/build-bruh-api.ts by `npm run api:generate`. Never define them by hand here.
+// The API DTOs come from the types of the build-bruh-api contract, the package @esistegalaber/build-bruh-contract
+// (pinned in package.json). Never define them by hand here.
 //
 // The contract marks hardly any property as required, so the generated types are mostly optional. Until that is
 // decided in the contract (see build-bruh-ui#65), the UI keeps its earlier assumptions, stated below:
@@ -180,7 +180,7 @@ export interface EditableBuildTemplate {
   data?: IBuildTemplate['data']
 }
 
-/** The signed-in user, from the user contract (api/build-bruh-user.yaml): the API sends every property, `name` and `avatarUrl` may be `null`. */
+/** The signed-in user, from the user contract (@esistegalaber/build-bruh-contract/user): the API sends every property, `name` and `avatarUrl` may be `null`. */
 export type IUser = Present<userComponents['schemas']['IUser']>
 
 /** A GitHub organisation of the signed-in user, from the user contract: `avatarUrl` may be `null`. */

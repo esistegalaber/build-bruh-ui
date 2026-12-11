@@ -21,12 +21,13 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # The generated API types, the unit tests with coverage and the coverage gate.
+  # The unit tests with coverage and the coverage gate.
   unit:
     name: Unit tests
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      packages: read
     steps:
       # The whole history: the coverage gate diffs against a commit that may be far back
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,14 +40,14 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+          registry-url: https://npm.pkg.github.com
+          scope: '@esistegalaber'
 
-      # The unit tests need no install scripts, so none run here.
+      # The unit tests need no install scripts, so none run here. The contract types come from GitHub Packages.
       - name: Install
         run: npm ci --ignore-scripts
-
-      # The generated types must match the copy of the API contract (api/build-bruh-api.yaml); no network needed
-      - name: API contract up to date
-        run: npm run api:check
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # Vitest with coverage; writes coverage/build-bruh-ui/lcov.info
       - name: Unit tests
@@ -73,6 +74,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      packages: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -83,10 +85,14 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+          registry-url: https://npm.pkg.github.com
+          scope: '@esistegalaber'
 
       # The build needs no install scripts (esbuild and friends ship prebuilt binaries)
       - name: Install
         run: npm ci --ignore-scripts
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # The flows across pages are tested against the live stack in build-bruh-acceptance (Playwright)
       - name: Build
@@ -114,7 +120,7 @@ jobs:
     with:
       semgrep-config: p/default p/typescript
       semgrep-paths: src docker
-      semgrep-excludes: "*.spec.ts src/testing src/app/core/api"
+      semgrep-excludes: "*.spec.ts src/testing"
 
   workflow-lint:
     permissions:

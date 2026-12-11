@@ -21,6 +21,7 @@ jobs:
   check:
     permissions:
       contents: read
+      packages: read
     uses: ./.github/workflows/check.yml
 
   # Only after every check job passed, the security scan included. A hand-started run on another branch publishes nothing.

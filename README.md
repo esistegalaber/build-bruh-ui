@@ -45,12 +45,18 @@ Run a subset with `npx ng test --watch=false --include='src/app/builds/**/*.spec
 
 ## API types
 
-The API types are generated from two copies of contracts of [build-bruh-api](https://github.com/esistegalaber/build-bruh-api): the public API contract in `api/build-bruh-api.yaml`, and the user contract (who is signed in, for the UI only) in `api/build-bruh-user.yaml`:
+The API types come from the package `@esistegalaber/build-bruh-contract` of [build-bruh-contract](https://github.com/esistegalaber/build-bruh-contract), a dev dependency pinned to an exact version in `package.json`: `/api` is the public API contract, `/user` the user contract (who is signed in, for the UI only). Nothing is generated here; `core/state/model.ts` imports the types. A new contract release is taken over by hand: change the pin and run `npm install`. Dependabot never proposes it.
 
-```bash
-npm run api:generate   # regenerate the types from the copies, without network access
-npm run api:check      # fail if the generated types don't match the copies (runs in CI)
+The package is on GitHub Packages, which needs a token even to read. Once, add a personal access token (classic) with `read:packages` to `~/.npmrc`; the committed `.npmrc` already points the `@esistegalaber` scope at the registry:
+
 ```
+//npm.pkg.github.com/:_authToken=<PAT with read:packages>
+```
+
+To try a contract that isn't released yet:
+
+- **A local build:** run `./install-local.sh` in build-bruh-contract, then `npm install --no-save <the tarball it prints>`. `package.json` and the lockfile stay untouched; `npm ci` returns to the pin.
+- **A release candidate:** pin `X.Y.Z-rc.N` in the PR and move to `X.Y.Z` before it is merged.
 
 ## Docker
 
@@ -89,11 +95,11 @@ machine's architecture, tagged `ghcr.io/esistegalaber/build-bruh-ui:local`. `.do
 
 ## CI
 
-CI is built from the shared stages of [build-bruh-workflows](https://github.com/esistegalaber/build-bruh-workflows) (its README lists each stage and its inputs), plus the Node build and the unit tests, the steps only this repo needs. Every stage only calls this repo's own commands, so each build, test and check also runs locally without that repo. The stages are pinned to a release by its full commit SHA (`# vX.Y.Z` names the version); Dependabot's `github-actions` updates bump the pin. Because that repo is private, the `github-actions` entry in `.github/dependabot.yml` reads it through a `git` registry, with the Dependabot secret `BUILD_BRUH_WORKFLOWS_TOKEN` (Settings → Secrets and variables → Dependabot; not an Actions secret): a fine-grained token with Contents read-only on build-bruh-workflows only. When it expires, Dependabot's `github_actions` run fails with "Either the repo doesn't exist, or Dependabot doesn't have access to it" and bumps nothing: create a new token with the same scope and replace the secret's value, then trigger the run (Insights → Dependency graph → Dependabot → Check for updates). Until then, bump the pin by hand as that README's "Moving to a new version" says. Tool versions (Trivy, gitleaks, Semgrep, actionlint, zizmor, diff-cover) are set only there.
+CI is built from the shared stages of [build-bruh-workflows](https://github.com/esistegalaber/build-bruh-workflows) (its README lists each stage and its inputs), plus the Node build and the unit tests, the steps only this repo needs. Every stage only calls this repo's own commands, so each build, test and check also runs locally without that repo. The stages are pinned to a release by its full commit SHA (`# vX.Y.Z` names the version); Dependabot's `github-actions` updates bump the pin. Because that repo is private, the `github-actions` entry in `.github/dependabot.yml` reads it through a `git` registry, with the Dependabot secret `BUILD_BRUH_WORKFLOWS_TOKEN` (Settings → Secrets and variables → Dependabot; not an Actions secret): a fine-grained token with Contents read-only on build-bruh-workflows only. When it expires, Dependabot's `github_actions` run fails with "Either the repo doesn't exist, or Dependabot doesn't have access to it" and bumps nothing: create a new token with the same scope and replace the secret's value, then trigger the run (Insights → Dependency graph → Dependabot → Check for updates). Until then, bump the pin by hand as that README's "Moving to a new version" says. The contract package comes from GitHub Packages: both `check.yml` jobs install it with the run's `GITHUB_TOKEN` (`packages: read`; `release.yml`'s `check` call grants it too), which works because the package grants build-bruh-ui read access (the package's "Manage Actions access"). Dependabot's `npm` run reads it through the `github-npm` registry with the Dependabot secret `PACKAGES_TOKEN` (a classic token with `read:packages`; same place as the other secret). Tool versions (Trivy, gitleaks, Semgrep, actionlint, zizmor, diff-cover) are set only there.
 
 | Workflow | Runs on | What |
 |---|---|---|
-| `check.yml` | pushes to `main`, PRs (and called by `release.yml`) | `unit` (`Unit tests`): `npm run api:check`, the unit tests with coverage, the Coverage gate; `build` (`Build`): the production build, the Dependency scan, uploads `dist/build-bruh-ui/browser/` as `app-dist`; `security`: the Security stage; `workflow-lint`: the Workflow lint stage |
+| `check.yml` | pushes to `main`, PRs (and called by `release.yml`) | `unit` (`Unit tests`): the unit tests with coverage, the Coverage gate; `build` (`Build`): the production build, the Dependency scan, uploads `dist/build-bruh-ui/browser/` as `app-dist`; `security`: the Security stage; `workflow-lint`: the Workflow lint stage |
 | `release.yml` | `vX.Y.Z` tags, hand-started runs on `main` | `check.yml`, then the Image stage with `publish: true`, which packs the `dist/` that run built (see Docker) |
 | `ghcr-cleanup.yml` | weekly, by hand | the Image cleanup stage |
 
@@ -105,7 +111,7 @@ Every push and PR runs three checks. Semgrep and gitleaks run in the `security` 
 
 | Check | What | Fails the run on |
 |---|---|---|
-| Semgrep CE | the code in `src/` and `docker/` (free rules `p/default` and `p/typescript`), without the specs, `src/testing/` and the generated `src/app/core/api/` | a finding of severity ERROR |
+| Semgrep CE | the code in `src/` and `docker/` (free rules `p/default` and `p/typescript`), without the specs and `src/testing/` | a finding of severity ERROR |
 | gitleaks | the commits of the run: a push's `before..after`, a PR's base to head, `origin/main` on a new branch; the checkout on tag and hand-started runs | any secret |
 | Trivy `fs` | the production npm dependencies in `package-lock.json` (devDependencies are skipped) | a HIGH or CRITICAL finding that has a fix |
 
@@ -115,7 +121,7 @@ A false positive is suppressed only through the tool's ignore file in the repo r
 
 ### Coverage gate
 
-`npm test -- --watch=false --coverage` writes the lcov report to `coverage/build-bruh-ui/lcov.info`. On every push and PR, the `unit` job then runs the Coverage gate stage, [diff-cover](https://github.com/Bachmann1234/diff_cover) on it, and fails when **less than 80% of the changed lines** are covered. Only files in the report count: the specs and everything else in `coverageExclude` (`angular.json`, including the generated `src/app/core/api/`) don't, and a change without such lines passes. The changed lines are those of the range the run covers: a push's `before..after`, `origin/main` on a new branch or when `before` is all zeros (or unknown), a PR's base to head. Tag and hand-started runs skip the gate. The figure and each file's uncovered lines are on the run's summary page, pass or fail.
+`npm test -- --watch=false --coverage` writes the lcov report to `coverage/build-bruh-ui/lcov.info`. On every push and PR, the `unit` job then runs the Coverage gate stage, [diff-cover](https://github.com/Bachmann1234/diff_cover) on it, and fails when **less than 80% of the changed lines** are covered. Only files in the report count: the specs and everything else in `coverageExclude` (`angular.json`) don't, and a change without such lines passes. The changed lines are those of the range the run covers: a push's `before..after`, `origin/main` on a new branch or when `before` is all zeros (or unknown), a PR's base to head. Tag and hand-started runs skip the gate. The figure and each file's uncovered lines are on the run's summary page, pass or fail.
 
 Run it locally after the tests, with your changes committed (it compares the commits against the ref):
 
@@ -136,5 +142,4 @@ version comes from the tag only: `package.json` stays at `1.0.0-SNAPSHOT` and is
 
 build-bruh-ui is licensed under the [GNU Affero General Public License v3.0 only](LICENSE) (`AGPL-3.0-only`) from `v0.6.0` on. Releases up to `v0.5.0` stay under Apache 2.0.
 
-- `api/build-bruh-api.yaml` and `api/build-bruh-user.yaml` are copies of contracts of [build-bruh-api](https://github.com/esistegalaber/build-bruh-api) and stay under Apache 2.0.
 - The side nav shows "AGPL-3.0" and links to the source of build-bruh-ui and build-bruh-api. Whoever runs a modified version must point those links (`footerLinks` in `src/app/ui/nav/side.nav.ts`) to their own source.
