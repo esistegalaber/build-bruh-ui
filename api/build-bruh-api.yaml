@@ -712,20 +712,20 @@ components:
       bearerFormat: bruh_<token>
       description: >-
         A Team's token, sent as `Authorization: Bearer bruh_<token>`. A member of the Team creates it after signing in
-        with GitHub or GitLab, e.g. for a CI pipeline; the token is shown once, when it is created.
+        with GitHub, GitLab or Bitbucket, e.g. for a CI pipeline; the token is shown once, when it is created.
     session:
       type: apiKey
       in: cookie
       name: JSESSIONID
       description: >-
-        The session of a signed-in user, set as a cookie when signing in with GitHub or GitLab (`/api/auth/`). The UI uses it,
+        The session of a signed-in user, set as a cookie when signing in with GitHub, GitLab or Bitbucket (`/api/auth/`). The UI uses it,
         together with `X-Build-Bruh-Team`.
     team:
       type: apiKey
       in: header
       name: X-Build-Bruh-Team
       description: >-
-        The login of the Team (the GitHub organisation or GitLab group) a session acts for, one of the user's organisations, in any
+        The login of the Team (the GitHub organisation, GitLab group or Bitbucket workspace) a session acts for, one of the user's organisations, in any
         case. Needed together with the session; a request with a token ignores it, as the token belongs to one Team.
 
   parameters:
