@@ -28,7 +28,7 @@ import * as TokenActions from './state/tokens.actions'
           } @else {
             <bb-empty-state icon="groups" [framed]="true" data-testid="tokens-no-organisation">
               <p>No organisation</p>
-              <p class="text-sm">Tokens belong to a GitHub organisation or GitLab group, and your account has none.</p>
+              <p class="text-sm">Tokens belong to a GitHub organisation, GitLab group or Bitbucket workspace, and your account has none.</p>
             </bb-empty-state>
           }
         }

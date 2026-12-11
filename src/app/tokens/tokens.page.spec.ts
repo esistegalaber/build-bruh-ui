@@ -209,13 +209,14 @@ describe('TokensPage', () => {
     http.expectNone(() => true)
   })
 
-  // TC5 (task 02-gitlab-button)
-  it('names both GitHub and GitLab for a signed-in user without an organisation', async () => {
+  // TC4 (task 03-bitbucket-button; replaces TC5 of 02-gitlab-button)
+  it('names GitHub, GitLab and Bitbucket for a signed-in user without an organisation', async () => {
     const {byTestId} = await render(stateOf({status: 'signedIn', active: null, organisations: []}))
     const message = byTestId('tokens-no-organisation')
     expect(message, 'the no-organisation message').toBeTruthy()
     const text = message.textContent!.replace(/\s+/g, ' ')
     expect(text).toContain('GitHub')
     expect(text).toContain('GitLab')
+    expect(text).toContain('Bitbucket workspace')
   })
 })

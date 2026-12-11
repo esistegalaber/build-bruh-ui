@@ -6,6 +6,7 @@ import {LoginPage} from './login.page'
 describe('LoginPage', () => {
   const GITHUB_START = '/api/auth/oauth2/authorization/github'
   const GITLAB_START = '/api/auth/oauth2/authorization/gitlab'
+  const BITBUCKET_START = '/api/auth/oauth2/authorization/bitbucket'
 
   async function render(url: string) {
     TestBed.configureTestingModule({providers: [provideRouter([{path: 'login', component: LoginPage}])]})
@@ -51,6 +52,32 @@ describe('LoginPage', () => {
     const page = await render('/login?error')
     expect(page.text(page.alert())).toBe("Sign-in didn't work. Please try again.")
     expect(page.githubLink()?.getAttribute('href')).toBe(GITHUB_START)
+  })
+
+  // TC1 (task 03-bitbucket-button)
+  it('offers Bitbucket as an enabled link to the API', async () => {
+    const page = await render('/login')
+    const bitbucket = page.byTestId('sign-in-bitbucket')
+    expect(bitbucket, 'the Bitbucket sign-in').toBeTruthy()
+    expect(bitbucket?.tagName, 'a link').toBe('A')
+    expect(bitbucket?.getAttribute('href')).toBe(BITBUCKET_START)
+    expect(bitbucket?.hasAttribute('disabled'), 'disabled attribute').toBe(false)
+    expect(bitbucket?.getAttribute('aria-disabled'), 'aria-disabled').not.toBe('true')
+    expect(bitbucket?.classList.contains('btn-disabled'), 'btn-disabled class').toBe(false)
+    expect(page.text(bitbucket)).toBe('Bitbucket')
+  })
+
+  // TC2 (task 03-bitbucket-button, guard)
+  it('still links GitHub and GitLab to their sign-in paths', async () => {
+    const page = await render('/login')
+    expect(page.byTestId('sign-in-github')?.getAttribute('href')).toBe(GITHUB_START)
+    expect(page.byTestId('sign-in-gitlab')?.getAttribute('href')).toBe(GITLAB_START)
+  })
+
+  // TC3 (task 03-bitbucket-button, guard)
+  it('shows the sign-in failed alert on /login?error', async () => {
+    const page = await render('/login?error')
+    expect(page.text(page.alert())).toBe("Sign-in didn't work. Please try again.")
   })
 
   // TC9 (task sign-in-and-team-header)
