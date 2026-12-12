@@ -2,7 +2,7 @@
 
 Angular 22 single-page app: NgRx 22, TypeScript 6, Tailwind 4 + daisyUI 5, Vitest unit tests. Build, test and run: see `README.md`. No linter is configured.
 
-Structure: one folder per feature (`builds/`, `build-sets/`, …) with a routed `*.page.ts` (selects from the store, dispatches), presentational components in `ui/`, and NgRx in `state/`. Shared components are in `src/app/ui/`; models, root slices and pipes are in `src/app/core/` (import them through `core/index.ts`).
+Import models, root slices and pipes through `core/index.ts`.
 
 ## Gotchas
 
