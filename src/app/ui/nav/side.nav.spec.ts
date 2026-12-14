@@ -192,4 +192,44 @@ describe('SideNav', () => {
       expect(el().querySelector('[title*="AGPL-3.0"]'), 'a title naming AGPL-3.0').toBeNull()
     })
   })
+
+  describe('docs link', () => {
+    const DOCS = 'https://docs.build-bruh.org'
+    /** the link named "Docs": its name is its text without the aria-hidden icon */
+    const docsLink = () => Array.from(el().querySelectorAll('a')).find((a) => {
+      const name = Array.from(a.childNodes)
+        .filter((n) => !(n instanceof HTMLElement && n.getAttribute('aria-hidden') === 'true'))
+        .map((n) => n.textContent).join('').trim()
+      return name === 'Docs'
+    }) as HTMLAnchorElement | undefined
+
+    // TC1 (task 05-docs-link)
+    it('links a signed-in user to the docs in a new tab', async () => {
+      await render(true, 'light', SIGNED_IN)
+      const link = docsLink()
+      expect(link, 'the Docs link').toBeTruthy()
+      expect(link!.getAttribute('href')).toBe(DOCS)
+      expect(link!.getAttribute('target')).toBe('_blank')
+      expect(link!.getAttribute('rel')).toContain('noopener')
+    })
+
+    // TC2 (task 05-docs-link)
+    it('links a signed-out visitor to the docs too', async () => {
+      await render(true, 'light', {status: 'signedOut', user: null})
+      const link = docsLink()
+      expect(link, 'the Docs link').toBeTruthy()
+      expect(link!.getAttribute('href')).toBe(DOCS)
+      expect(link!.getAttribute('target')).toBe('_blank')
+      expect(link!.getAttribute('rel')).toContain('noopener')
+    })
+
+    // TC3 (task 05-docs-link)
+    it('collapsed, keeps the Docs name as a title and a screen-reader label', async () => {
+      await render(false, 'light', SIGNED_IN)
+      const link = docsLink()
+      expect(link, 'the Docs link').toBeTruthy()
+      expect(link!.getAttribute('title')).toBe('Docs')
+      expect(link!.querySelector('.sr-only')?.textContent?.trim()).toBe('Docs')
+    })
+  })
 })

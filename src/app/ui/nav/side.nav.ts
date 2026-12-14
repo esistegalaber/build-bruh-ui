@@ -14,10 +14,13 @@ interface NavItem {
   cyId: string
 }
 
+/** the public docs, opened in a new tab */
+const DOCS_URL = 'https://docs.build-bruh.org'
+
 /** the pages the Setup menu holds */
 const SETUP_PAGE = /^\/(servers|projects|tokens)(?:[/?#]|$)/
 
-/** The app's sidebar: the Build Bruh logo (with its name when expanded), main navigation, and the theme switch. Collapses to icons only; on phones it is the slide-out menu. */
+/** The app's sidebar: the Build Bruh logo (with its name when expanded), main navigation, a link to the docs and the theme switch (the last two whatever the session status). Collapses to icons only; on phones it is the slide-out menu. */
 @Component({
   selector: 'bz-sidenav',
   template: `
@@ -77,6 +80,14 @@ const SETUP_PAGE = /^\/(servers|projects|tokens)(?:[/?#]|$)/
       </nav>
 
       <div class="mt-auto flex flex-col gap-2">
+        <a [href]="docsUrl" target="_blank" rel="noopener noreferrer" data-testid="nav-docs"
+           [attr.title]="sideNav.text ? null : 'Docs'"
+           class="flex items-center gap-3 min-h-11 px-3 rounded-[10px] text-base-content/70 font-medium no-underline
+                  hover:bg-base-200 hover:text-base-content">
+          <span class="material-icons text-[20px]" aria-hidden="true">menu_book</span>
+          <!-- one span, not an @if: collapsed it is only the screen-reader label -->
+          <span [class.sr-only]="!sideNav.text">Docs</span>
+        </a>
         @if (sideNav.text) {
           <div class="text-xs font-semibold text-base-content/70 px-2">Theme</div>
         }
@@ -172,6 +183,8 @@ export class SideNav {
   focusClose(): void {
     this.closeButton()?.nativeElement.focus()
   }
+
+  readonly docsUrl = DOCS_URL
 
   readonly pages: NavItem[] = [
     {path: '/build-sets', label: 'Build Sets', icon: 'layers', cyId: 'nav-build-sets'},
