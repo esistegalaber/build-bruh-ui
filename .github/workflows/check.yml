@@ -54,7 +54,7 @@ jobs:
         run: npm test -- --watch=false --coverage
 
       # Fails when under 80% of the changed lines in src/app are covered by the unit tests
-      - uses: esistegalaber/build-bruh-workflows/.github/actions/coverage-gate@3469bf17d8a675e49d3615af557d6b492c81eba1 # v0.2.0
+      - uses: esistegalaber/build-bruh-workflows/.github/actions/coverage-gate@191da36d308a8ac0b11f68a74bee2901a00f2c36 # v0.3.0
         with:
           report: coverage/build-bruh-ui/lcov.info
           src-roots: src/app
@@ -99,7 +99,7 @@ jobs:
         run: npm run build
 
       # Trivy fs on package-lock.json alone: the production npm dependencies (not node_modules/, which npm ci filled)
-      - uses: esistegalaber/build-bruh-workflows/.github/actions/dependency-scan@3469bf17d8a675e49d3615af557d6b492c81eba1 # v0.2.0
+      - uses: esistegalaber/build-bruh-workflows/.github/actions/dependency-scan@191da36d308a8ac0b11f68a74bee2901a00f2c36 # v0.3.0
         with:
           scan-ref: package-lock.json
 
@@ -116,7 +116,7 @@ jobs:
   security:
     permissions:
       contents: read
-    uses: esistegalaber/build-bruh-workflows/.github/workflows/security.yml@3469bf17d8a675e49d3615af557d6b492c81eba1 # v0.2.0
+    uses: esistegalaber/build-bruh-workflows/.github/workflows/security.yml@191da36d308a8ac0b11f68a74bee2901a00f2c36 # v0.3.0
     with:
       semgrep-config: p/default p/typescript
       semgrep-paths: src docker
@@ -125,4 +125,4 @@ jobs:
   workflow-lint:
     permissions:
       contents: read
-    uses: esistegalaber/build-bruh-workflows/.github/workflows/workflow-lint.yml@3469bf17d8a675e49d3615af557d6b492c81eba1 # v0.2.0
+    uses: esistegalaber/build-bruh-workflows/.github/workflows/workflow-lint.yml@191da36d308a8ac0b11f68a74bee2901a00f2c36 # v0.3.0

@@ -100,7 +100,7 @@ CI is built from the shared stages of [build-bruh-workflows](https://github.com/
 | Workflow | Runs on | What |
 |---|---|---|
 | `check.yml` | pushes to `main`, PRs (and called by `release.yml`) | `unit` (`Unit tests`): the unit tests with coverage, the Coverage gate; `build` (`Build`): the production build, the Dependency scan, uploads `dist/build-bruh-ui/browser/` as `app-dist`; `security`: the Security stage; `workflow-lint`: the Workflow lint stage |
-| `release.yml` | `vX.Y.Z` tags, hand-started runs on `main` | `check.yml`, then the Image stage with `publish: true`, which packs the `dist/` that run built (see Docker) |
+| `release.yml` | `vX.Y.Z` tags, hand-started runs on `main` | `check.yml`, then the Image stage with `publish: true`, which packs the `dist/` that run built (see Docker), then the Register build stage, which registers the build in Build Bruh (Actions secret `BRUH_TOKEN`, a Team token `build-bruh-ui`; only warns when Build Bruh fails) |
 | `ghcr-cleanup.yml` | weekly, by hand | the Image cleanup stage |
 
 A new push to a PR cancels its running `check.yml`. Only `release.yml` holds `packages: write`. The workflows are linted by the Workflow lint stage (actionlint, zizmor; settings in `.github/zizmor.yml`).
@@ -136,7 +136,7 @@ The stage sets the diff-cover version, which Dependabot doesn't update; use the 
 
 Create a GitHub release with a new tag `vX.Y.Z` on a commit of `main`. `release.yml` tests, builds and checks that commit and
 publishes the image as `X.Y.Z`, `X.Y` and `latest` (pre-releases such as `v1.0.0-rc1` don't get `latest`). The
-version comes from the tag only: `package.json` stays at `1.0.0-SNAPSHOT` and is never bumped.
+version comes from the tag only: `package.json` stays at `1.0.0-SNAPSHOT` and is never bumped. Each release run (a tag or a hand-started run on `main`) also registers its build in Build Bruh, with the image reference as `artifact`.
 
 ## License
 
