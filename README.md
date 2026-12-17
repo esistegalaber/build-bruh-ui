@@ -140,6 +140,4 @@ version comes from the tag only: `package.json` stays at `1.0.0-SNAPSHOT` and is
 
 ## License
 
-build-bruh-ui is licensed under the [GNU Affero General Public License v3.0 only](LICENSE) (`AGPL-3.0-only`) from `v0.6.0` on. Releases up to `v0.5.0` stay under Apache 2.0.
-
-- The side nav shows "AGPL-3.0" and links to the source of build-bruh-ui and build-bruh-api. Whoever runs a modified version must point those links (`footerLinks` in `src/app/ui/nav/side.nav.ts`) to their own source.
+build-bruh-ui is licensed under the [MIT License](LICENSE) from the release after `v0.9.2` on. Releases `v0.6.0` to `v0.9.2` stay under the GNU Affero General Public License v3.0 only (`AGPL-3.0-only`), and releases up to `v0.5.0` under Apache 2.0.

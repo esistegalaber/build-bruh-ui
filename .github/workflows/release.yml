@@ -35,6 +35,7 @@ jobs:
     uses: esistegalaber/build-bruh-workflows/.github/workflows/image.yml@191da36d308a8ac0b11f68a74bee2901a00f2c36 # v0.3.0
     with:
       artifact: app-dist
+      licence: MIT
       artifact-path: dist/build-bruh-ui/browser
       description: "Build Bruh UI: the Angular app, served by nginx, with /api passed on to the API"
       publish: true
