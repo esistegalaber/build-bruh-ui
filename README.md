@@ -66,11 +66,11 @@ Published images are on GHCR, public, no login needed:
 
 ```bash
 docker pull ghcr.io/esistegalaber/build-bruh-ui:latest   # the newest release (also X.Y.Z and X.Y)
-docker pull ghcr.io/esistegalaber/build-bruh-ui:main     # the commit of main last published by hand (also sha-<7>)
+docker pull ghcr.io/esistegalaber/build-bruh-ui:main     # the last commit merged to main (also sha-<7>)
 ```
 
-Images are published by `release.yml` for a release tag `vX.Y.Z` and by a run started by hand on `main`
-(`gh workflow run release.yml -R esistegalaber/build-bruh-ui`); pushes and PRs publish none. An image is built only
+Images are published by `release.yml` for a release tag `vX.Y.Z` and for every push to `main`; a run started by hand
+on `main` (`gh workflow run release.yml -R esistegalaber/build-bruh-ui`) re-publishes `main` and `sha-<7>`. PRs publish none. An image is built only
 after every check of the run passed (API contract, unit tests, build, security scan) and its Trivy scan passed, and it
 packs the `dist/` that run built. There is no smoke test of the image in CI. The images are amd64 only.
 
@@ -101,15 +101,15 @@ CI is built from the shared stages of [build-bruh-workflows](https://github.com/
 
 | Workflow | Runs on | What |
 |---|---|---|
-| `check.yml` | pushes to `main`, PRs (and called by `release.yml`) | `unit` (`Unit tests`): the unit tests with coverage, the Coverage gate, the Sonar stage; `build` (`Build`): the production build, the Dependency scan, uploads `dist/build-bruh-ui/browser/` as `app-dist`; `security`: the Security stage; `workflow-lint`: the Workflow lint stage |
-| `release.yml` | `vX.Y.Z` tags, hand-started runs on `main` | `check.yml`, then the Image stage with `publish: true`, which packs the `dist/` that run built (see Docker), then the Register build stage, which registers the build in Build Bruh (Actions secret `BRUH_TOKEN`, a Team token `build-bruh-ui`; only warns when Build Bruh fails) |
+| `check.yml` | PRs (and called by `release.yml`) | `unit` (`Unit tests`): the unit tests with coverage, the Coverage gate, the Sonar stage; `build` (`Build`): the production build, the Dependency scan, uploads `dist/build-bruh-ui/browser/` as `app-dist`; `security`: the Security stage; `workflow-lint`: the Workflow lint stage |
+| `release.yml` | `vX.Y.Z` tags, pushes to `main`, hand-started runs on `main` | `check.yml` (with the `SONAR_TOKEN` secret passed on), then the Image stage with `publish: true`, which packs the `dist/` that run built (see Docker), then the Register build stage, which registers the build in Build Bruh (Actions secret `BRUH_TOKEN`, a Team token `build-bruh-ui`; only warns when Build Bruh fails) |
 | `ghcr-cleanup.yml` | weekly, by hand | the Image cleanup stage |
 
 A new push to a PR cancels its running `check.yml`. Only `release.yml` holds `packages: write`. The workflows are linted by the Workflow lint stage (actionlint, zizmor; settings in `.github/zizmor.yml`).
 
 ### Security checks
 
-Every push and PR runs three checks. Semgrep and gitleaks run in the `security` job of `check.yml` (the Security stage); Trivy `fs` runs in its `build` job (the Dependency scan stage):
+Every PR and every push to `main` runs three checks (a push through `release.yml`, which calls `check.yml`). Semgrep and gitleaks run in the `security` job of `check.yml` (the Security stage); Trivy `fs` runs in its `build` job (the Dependency scan stage):
 
 | Check | What | Fails the run on |
 |---|---|---|
@@ -117,13 +117,13 @@ Every push and PR runs three checks. Semgrep and gitleaks run in the `security` 
 | gitleaks | the commits of the run: a push's `before..after`, a PR's base to head, `origin/main` on a new branch; the checkout on tag and hand-started runs | any secret |
 | Trivy `fs` | the production npm dependencies in `package-lock.json` (devDependencies are skipped) | a HIGH or CRITICAL finding that has a fix |
 
-The Image stage's Trivy scan (`release.yml`: release tags and hand-started runs on `main`) covers the image's OS packages. Dependabot proposes updates for GitHub Actions, npm dependencies and the Docker base images. The coverage gate and the Sonar analysis are in the `unit` job (see Coverage gate and Sonar).
+The Image stage's Trivy scan (`release.yml`: release tags, pushes to `main` and hand-started runs on `main`) covers the image's OS packages. Dependabot proposes updates for GitHub Actions, npm dependencies and the Docker base images. The coverage gate and the Sonar analysis are in the `unit` job (see Coverage gate and Sonar).
 
 A false positive is suppressed only through the tool's ignore file in the repo root (`.semgrepignore`, `.gitleaksignore`, `.trivyignore`), and every entry carries a comment that says why. Run a check locally with its Docker image, for example `docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo`.
 
 ### Coverage gate
 
-`npm test -- --watch=false --coverage` writes the lcov report to `coverage/build-bruh-ui/lcov.info`. On every push and PR, the `unit` job then runs the Coverage gate stage, [diff-cover](https://github.com/Bachmann1234/diff_cover) on it, and fails when **less than 80% of the changed lines** are covered. Only files in the report count: the specs and everything else in `coverageExclude` (`angular.json`) don't, and a change without such lines passes. The changed lines are those of the range the run covers: a push's `before..after`, `origin/main` on a new branch or when `before` is all zeros (or unknown), a PR's base to head. Tag and hand-started runs skip the gate. The figure and each file's uncovered lines are on the run's summary page, pass or fail.
+`npm test -- --watch=false --coverage` writes the lcov report to `coverage/build-bruh-ui/lcov.info`. On every PR and every push to `main`, the `unit` job then runs the Coverage gate stage, [diff-cover](https://github.com/Bachmann1234/diff_cover) on it, and fails when **less than 80% of the changed lines** are covered. Only files in the report count: the specs and everything else in `coverageExclude` (`angular.json`) don't, and a change without such lines passes. The changed lines are those of the range the run covers: a push's `before..after`, `origin/main` on a new branch or when `before` is all zeros (or unknown), a PR's base to head. Tag and hand-started runs skip the gate. The figure and each file's uncovered lines are on the run's summary page, pass or fail.
 
 Run it locally after the tests, with your changes committed (it compares the commits against the ref):
 
@@ -136,13 +136,13 @@ The stage sets the diff-cover version, which Dependabot doesn't update; use the 
 
 ### Sonar
 
-The `unit` job ends its checks with the Sonar stage (`scanner: cli`, SonarSource's scan action): it sends the analysis, with the Vitest report `coverage/build-bruh-ui/lcov.info`, to the SonarCloud project [`esistegalaber_build-bruh-ui`](https://sonarcloud.io/project/overview?id=esistegalaber_build-bruh-ui). `sonar-project.properties` holds the settings (the specs and `src/testing/` are not analysed; the coverage exclusions repeat `coverageExclude` in `angular.json`, plus `src/main.ts` and `src/environments/`). It runs on pushes to `main` and on PRs, and does nothing, without failing the job, on release tags (each tag would become a Sonar branch), without the Actions secret `SONAR_TOKEN` (Dependabot PRs get no secrets, and `release.yml`'s call doesn't pass it) and while the repo is private (SonarCloud's free plan covers public repos only). Sonar's quality gate is informational: it is not a required check, and the [Coverage gate](#coverage-gate) stays the check that blocks a merge, next to the [security checks](#security-checks). SonarCloud's Automatic Analysis must stay off, because it clashes with this analysis.
+The `unit` job ends its checks with the Sonar stage (`scanner: cli`, SonarSource's scan action): it sends the analysis, with the Vitest report `coverage/build-bruh-ui/lcov.info`, to the SonarCloud project [`esistegalaber_build-bruh-ui`](https://sonarcloud.io/project/overview?id=esistegalaber_build-bruh-ui). `sonar-project.properties` holds the settings (the specs and `src/testing/` are not analysed; the coverage exclusions repeat `coverageExclude` in `angular.json`, plus `src/main.ts` and `src/environments/`). It runs on pushes to `main` (in `release.yml`'s checks, which pass the token) and on PRs, and does nothing, without failing the job, on release tags (each tag would become a Sonar branch), without the Actions secret `SONAR_TOKEN` (Dependabot PRs get no secrets) and while the repo is private (SonarCloud's free plan covers public repos only). Sonar's quality gate is informational: it is not a required check, and the [Coverage gate](#coverage-gate) stays the check that blocks a merge, next to the [security checks](#security-checks). SonarCloud's Automatic Analysis must stay off, because it clashes with this analysis.
 
 ## Releases
 
 Create a GitHub release with a new tag `vX.Y.Z` on a commit of `main`. `release.yml` tests, builds and checks that commit and
 publishes the image as `X.Y.Z`, `X.Y` and `latest` (pre-releases such as `v1.0.0-rc1` don't get `latest`). The
-version comes from the tag only: `package.json` stays at `1.0.0-SNAPSHOT` and is never bumped. Each release run (a tag or a hand-started run on `main`) also registers its build in Build Bruh, with the image reference as `artifact`.
+version comes from the tag only: `package.json` stays at `1.0.0-SNAPSHOT` and is never bumped. Each release run (a tag, a push to `main` or a hand-started run on `main`) also registers its build in Build Bruh, with the image reference as `artifact`.
 
 ## License
 
